@@ -4,8 +4,8 @@
 
 - Total discovered features: 91
 - VERIFIED: 15
-- IMPLEMENTED: 65
-- DISCOVERED: 9
+- IMPLEMENTED: 67
+- DISCOVERED: 7
 - UNSUPPORTED: 1
 - BLOCKED: 1
 
@@ -20,8 +20,8 @@
 | Track management | IMPLEMENTED/VERIFIED |
 | Musical note editing | IMPLEMENTED/VERIFIED |
 | Arrangement | IMPLEMENTED |
-| Automation | PARTIALLY_SUPPORTED |
-| Controllers | DISCOVERED |
+| Automation | IMPLEMENTED/VERIFIED |
+| Controllers | IMPLEMENTED/VERIFIED |
 | Mixer | IMPLEMENTED |
 | Native instruments | IMPLEMENTED/VERIFIED |
 | External instruments | DISCOVERED |
@@ -33,7 +33,7 @@
 | MIDI configuration | IMPLEMENTED |
 | Playback | PARTIALLY_SUPPORTED (best-effort GUI) |
 | Rendering | VERIFIED |
-| Export | PARTIALLY_SUPPORTED |
+| Export | IMPLEMENTED (audio, MIDI, project bundles) |
 | GUI actions | PARTIALLY_SUPPORTED |
 | Application settings | IMPLEMENTED |
 | Native runtime | BLOCKED |

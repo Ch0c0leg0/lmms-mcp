@@ -1,0 +1,47 @@
+# Changelog
+
+All notable changes to this project are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
+
+## [1.1.0] - 2026-11-28
+
+### Added
+
+- Built-in Standard MIDI File reader for `lmms_import_midi`, replacing the LMMS CLI import path that could hang on a modal soundfont dialog.
+- Built-in Hydrogen XML importer (`lmms_import_hydrogen`) with pattern, note and tempo conversion.
+- Portable project bundling via `lmms_bundle_project`, including LMMS library samples.
+- Full controller rack support: `lmms_add_controller`, `lmms_list_controllers`, `lmms_list_controllable_ids`, `lmms_connect_controller`, `lmms_disconnect_controller`.
+- FX mixer channels and track routing tools.
+- Sample track and sample clip tools, with bare-name resolution against the LMMS sample library.
+- Expanded note, pattern, arrangement, automation, effects and plugin tools. 128 tools are now registered.
+- 22 automated regression tests covering the new and corrected behaviours.
+
+### Changed
+
+- MCP tool errors are now structured JSON (`code`, `message`, `details`) with `isError=true`; internal exceptions are no longer masked.
+- Controller connections now use real LMMS XML semantics (controller rack index, sibling `<connection>`, locator targets).
+- README documents installation, OpenCode registration, authorized directories, implementation notes and known limitations.
+- Feature registry updated to version `1.1.0`, phase `implementation`.
+
+### Fixed
+
+- Sample clip `src` values such as `kick04.ogg` now resolve to `data:/samples/drums/kick04.ogg`.
+- Sample clip alias fields (`volume`, `offset`, `length`, `position`, `loop`) are normalized to LMMS attributes.
+- Bundle output validation rejects non-project extensions.
+- Hydrogen BPM is read from nested `<songProperties><bpm>` instead of defaulting to 120.
+- Project format handling for `.mmpz` Qt qCompress payloads and backup/transaction edge cases.
+
+### Known limitations
+
+- The native C++/Qt control bridge is not implemented; `lmms_bridge_status` reports `available: false`.
+- LMMS 1.2.2 Qt 5.4.2 controls are not exposed through UI Automation, so control-level GUI tools remain stubs. GUI window/shortcut automation is best-effort.
+- External instruments/effects beyond discovered plugin metadata remain marked `DISCOVERED` in the feature registry.
+
+## [1.0.0] - 2026-11-28
+
+### Added
+
+- Initial MCP server with project, track, instrument, effect, pattern, note, arrangement, rendering and diagnostics tools.
+- AI-generated project disclaimer, contributing guide and contributor list.
+- Windows setup, install, test and diagnostics scripts.

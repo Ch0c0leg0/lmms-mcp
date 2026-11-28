@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 NOTE_NAMES = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"]
+FLAT_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
 ENHARMONIC = {"Db": "C#", "Eb": "D#", "Gb": "F#", "Ab": "G#", "Bb": "A#"}
 
 CHORDS = {
@@ -57,8 +58,8 @@ def midi_to_note_name(midi: int, prefer_sharps: bool = True) -> str:
         raise ValueError(f"MIDI note out of range: {midi}")
     octave = (midi // 12) - 1
     semitone = midi % 12
-    name = NOTE_NAMES[semitone]
-    return f"{name}{octave}"
+    names = NOTE_NAMES if prefer_sharps else FLAT_NAMES
+    return f"{names[semitone]}{octave}"
 
 
 def transpose(midi: int, semitones: int) -> int:
@@ -73,6 +74,8 @@ def chord(root, chord_type: str = "major", inversion: int = 0) -> list[int]:
         root = note_name_to_midi(root)
     if chord_type not in CHORDS:
         raise ValueError(f"Unknown chord type: {chord_type}")
+    if inversion < 0:
+        raise ValueError("inversion must be non-negative")
     notes = [root + offset for offset in CHORDS[chord_type]]
     # inversion
     for _ in range(inversion):
@@ -85,6 +88,8 @@ def scale_notes(root, scale_type: str = "major", octaves: int = 1) -> list[int]:
         root = note_name_to_midi(root)
     if scale_type not in SCALES:
         raise ValueError(f"Unknown scale type: {scale_type}")
+    if octaves < 1:
+        raise ValueError("octaves must be at least 1")
     result = []
     for o in range(octaves):
         for offset in SCALES[scale_type]:

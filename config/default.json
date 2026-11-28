@@ -9,13 +9,13 @@
   "default_export_directory": "C:\\Users\\Ch0c0leg0\\Documents\\lmms-mcp-exports",
   "logging_level": "INFO",
   "safety": {
-    "allow_gui_automation": false,
+    "allow_gui_automation": true,
     "allow_project_writes": true,
     "allow_rendering": true,
     "require_project_backups": true
   },
   "gui_automation": {
-    "enabled": false,
+    "enabled": true,
     "coordinate_backend": "win32",
     "screenshot_directory": "C:\\Users\\Ch0c0leg0\\Documents\\lmms-mcp-screenshots"
   },

@@ -46,6 +46,8 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
     @mcp.tool(name="lmms_inspect_project", description="Inspect an LMMS project file.")
     def lmms_inspect_project(project_path: str) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             return {"warning": "Project file appears to be open in another process", "path": project_path}
         engine = ProjectEngine.load(project_path)
@@ -107,6 +109,8 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         dry_run: bool = False,
     ) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file is in use by another process; refusing to modify")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
@@ -123,8 +127,7 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         if dry_run:
             return {"ok": True, "dry_run": True}
         return {"ok": True, "dry_run": False, "settings": ProjectEngine.load(project_path).master_settings()}
@@ -132,6 +135,8 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
     @mcp.tool(name="lmms_rename_track", description="Rename a track by index or name.")
     def lmms_rename_track(project_path: str, track: Any, new_name: str, dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file is in use by another process; refusing to modify")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
@@ -142,13 +147,14 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "new_name": new_name}
 
     @mcp.tool(name="lmms_apply_project_changes", description="Apply a list of supported project changes transactionally.")
     def lmms_apply_project_changes(project_path: str, changes: list[dict[str, Any]], dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file is in use by another process; refusing to modify")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
@@ -157,6 +163,16 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
             for item in changes:
                 kind = item.get("type")
                 if kind == "set_project_settings":
+                    allowed = {
+                        "bpm",
+                        "timesig_numerator",
+                        "timesig_denominator",
+                        "mastervol",
+                        "masterpitch",
+                    }
+                    unknown = set(item) - {"type"} - allowed
+                    if unknown:
+                        raise ValidationError(f"Unsupported project settings: {sorted(unknown)}")
                     engine.set_project_settings(**{k: v for k, v in item.items() if k != "type"})
                 elif kind == "rename_track":
                     engine.rename_track(item["track"], item["new_name"])
@@ -166,20 +182,29 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "change_count": len(changes)}
 
-    @mcp.tool(name="lmms_undo_last_change", description="Restore the last modified project from its backup.")
+    @mcp.tool(name="lmms_undo_last_change", description="Undo the most recent project change (up to 50 levels).")
     def lmms_undo_last_change() -> dict:
-        backup = getattr(ctx, "last_project_backup", None)
-        target = getattr(ctx, "last_project_path", None)
-        if not backup or not target:
-            raise ProjectError("No recent project change to undo")
+        if not ctx.undo_stack:
+            raise ProjectError("No project change to undo")
+        target, backup = ctx.undo_stack.pop()
         backup_path = Path(backup)
         target_path = Path(target)
         if not backup_path.exists():
             raise ProjectError(f"Backup not found: {backup}")
         _ensure_authorized(settings, target_path)
+        if is_file_in_use(target_path):
+            raise ProjectError("Project file is in use by another process; refusing to undo")
         shutil.copy2(backup_path, target_path)
-        return {"ok": True, "restored": str(target_path), "from_backup": str(backup_path)}
+        if ctx.undo_stack:
+            ctx.last_project_path, ctx.last_project_backup = ctx.undo_stack[-1]
+        else:
+            ctx.last_project_path = ctx.last_project_backup = None
+        return {
+            "ok": True,
+            "restored": str(target_path),
+            "from_backup": str(backup_path),
+            "remaining_undo_levels": len(ctx.undo_stack),
+        }
