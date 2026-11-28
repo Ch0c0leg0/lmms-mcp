@@ -4,6 +4,15 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.1.1] - 2026-11-28
+
+### Fixed
+
+- GUI window focus now attaches the calling thread to the foreground thread, retries the foreground change, and verifies it asynchronously. `lmms_ui_activate_control` reports `focused: true` reliably.
+- `lmms_open_project` now focuses the file dialog itself, clears a stale dialog from a previous attempt, waits for the dialog to close, and reports the resulting LMMS window title.
+- `send_shortcut` no longer leaves modifier keys pressed when the key is a special key such as Enter or Escape.
+- Added regression tests for both GUI fixes (24 tests total).
+
 ## [1.1.0] - 2026-11-28
 
 ### Added

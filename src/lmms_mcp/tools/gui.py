@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import time
 from pathlib import Path
 
 from mcp.server.mcpserver import MCPServer
@@ -106,19 +107,61 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
             raise GUIError(f"Project file not found: {path}")
         if p.suffix.lower() not in (".mmp", ".mmpz"):
             raise GUIError(f"Unsupported project format: {p.suffix}")
-        hwnd = gui.find_lmms_window()
-        if hwnd is None:
+
+        main_window = gui.find_lmms_window()
+        if main_window is None:
             raise GUIError("No LMMS window found")
-        if not gui.focus_window(hwnd):
+
+        # A previous attempt may have left a file dialog open. Clear it first.
+        for _ in range(3):
+            dialog = gui.find_lmms_dialog()
+            if dialog is None:
+                break
+            if gui.focus_window(dialog):
+                gui.send_keys("{ESC}")
+            time.sleep(0.25)
+
+        if not gui.focus_window(main_window):
             raise GUIError("Could not focus LMMS window")
         gui.send_shortcut(["ctrl"], "o")
-        import time
 
-        time.sleep(1.0)
+        dialog = None
+        for _ in range(12):
+            time.sleep(0.25)
+            dialog = gui.find_lmms_dialog()
+            if dialog is not None:
+                break
+        if dialog is None:
+            raise GUIError("Project open dialog did not appear")
+        if not gui.focus_window(dialog):
+            raise GUIError("Could not focus the project open dialog")
+
+        gui.send_shortcut(["ctrl"], "a")
         gui.send_keys(str(p))
-        time.sleep(0.3)
-        gui.send_shortcut([], "ENTER")
-        return {"attempted": True, "path": str(p), "note": "Ctrl+O sent, path typed, Enter pressed."}
+        time.sleep(0.2)
+        gui.send_keys("{ENTER}")
+
+        for _ in range(16):
+            time.sleep(0.25)
+            if gui.find_lmms_dialog() is None:
+                break
+        else:
+            raise GUIError("Project open dialog did not close")
+
+        title = ""
+        for _ in range(8):
+            windows = [w for w in gui.list_lmms_windows() if w["hwnd"] == main_window]
+            if windows:
+                title = windows[0]["title"]
+            if p.name.lower() in title.lower():
+                break
+            time.sleep(0.25)
+        return {
+            "attempted": True,
+            "path": str(p),
+            "window_title": title,
+            "note": "Ctrl+O sent, path typed into the dialog, Enter pressed.",
+        }
 
     @mcp.tool(name="lmms_save_current_project", description="Save current project via Ctrl+S (best-effort).")
     def lmms_save_current_project() -> dict:

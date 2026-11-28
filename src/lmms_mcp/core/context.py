@@ -14,7 +14,7 @@ from .errors import ConfigurationError
 class ServerContext:
     settings: Any
     feature_registry: dict[str, Any] = field(default_factory=dict)
-    server_version: str = "1.1.0"
+    server_version: str = "1.1.1"
     last_project_backup: str | None = None
     last_project_path: str | None = None
     config_path: str | None = None

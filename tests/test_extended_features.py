@@ -282,3 +282,63 @@ def test_project_bundle(tmp_path):
     bundled = ProjectEngine.load(out)
     srcs = bundled.sample_references()
     assert any(src.startswith("samples/") for src in srcs)
+
+
+def test_focus_window_attaches_to_foreground_thread(monkeypatch):
+    from types import SimpleNamespace
+
+    from lmms_mcp.gui import automation as gui
+
+    calls = []
+    state = {"foreground": 100}
+
+    def get_foreground_window():
+        return state["foreground"]
+
+    def get_window_thread_process_id(hwnd, _unused):
+        return 11 if int(hwnd.value or 0) == 100 else 22
+
+    def set_foreground_window(hwnd):
+        state["foreground"] = int(hwnd.value or 0)
+        return True
+
+    def attach_thread_input(current, target, enabled):
+        calls.append((current, target, enabled))
+        return True
+
+    user32 = SimpleNamespace(
+        ShowWindow=lambda hwnd, command: True,
+        GetForegroundWindow=get_foreground_window,
+        GetWindowThreadProcessId=get_window_thread_process_id,
+        AttachThreadInput=attach_thread_input,
+        BringWindowToTop=lambda hwnd: True,
+        SetForegroundWindow=set_foreground_window,
+        SetActiveWindow=lambda hwnd: hwnd,
+        keybd_event=lambda vk, scan, flags, extra: calls.append(("key", vk, flags)),
+    )
+    kernel32 = SimpleNamespace(GetCurrentThreadId=lambda: 33)
+    monkeypatch.setattr(gui, "_user32", lambda: user32)
+    monkeypatch.setattr(gui, "_kernel32", lambda: kernel32)
+    monkeypatch.setattr(gui, "time", SimpleNamespace(sleep=lambda seconds: None))
+
+    assert gui.focus_window(200) is True
+    assert (33, 11, True) in calls
+    assert (33, 11, False) in calls
+
+
+def test_send_shortcut_releases_modifier_with_special_key(monkeypatch):
+    from types import SimpleNamespace
+
+    from lmms_mcp.gui import automation as gui
+
+    calls = []
+    user32 = SimpleNamespace(
+        keybd_event=lambda vk, scan, flags, extra: calls.append((vk, flags)),
+        VkKeyScanW=lambda char: ord(char),
+    )
+    monkeypatch.setattr(gui, "_user32", lambda: user32)
+    monkeypatch.setattr(gui, "time", SimpleNamespace(sleep=lambda seconds: None))
+
+    gui.send_shortcut(["ctrl"], "ENTER")
+    assert (0x11, 0) in calls  # Ctrl down
+    assert (0x11, 2) in calls  # Ctrl up

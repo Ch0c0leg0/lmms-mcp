@@ -40,6 +40,12 @@ def _user32():
     return ctypes.windll.user32
 
 
+def _kernel32():
+    if not hasattr(ctypes, "windll"):
+        raise RuntimeError("GUI automation requires Windows")
+    return ctypes.windll.kernel32
+
+
 def _lmms_pids() -> set[int]:
     pids: set[int] = set()
     for proc in psutil.process_iter(["pid", "name"]):
@@ -128,17 +134,81 @@ def find_lmms_window(title_contains: str | None = None) -> int | None:
     return None
 
 
+def find_lmms_dialog() -> int | None:
+    """Return the largest visible LMMS file dialog, if one is open."""
+    keywords = ("open", "ouvrir", "save", "enregistrer", "import", "importer")
+    candidates = []
+    for window in list_lmms_windows():
+        title = window["title"].lower()
+        if not any(word in title for word in keywords):
+            continue
+        rect = window["rect"]
+        area = max(0, rect[2] - rect[0]) * max(0, rect[3] - rect[1])
+        candidates.append((area, window["hwnd"]))
+    if not candidates:
+        return None
+    return max(candidates)[1]
+
+
 def focus_window(hwnd: int) -> bool:
+    """Bring an LMMS window forward, working around Windows foreground locks.
+
+    ``SetForegroundWindow`` is restricted when the calling process did not
+    receive the last user input. Attach this thread to the foreground window's
+    thread, retry briefly, and synthesise Alt as a last resort. Windows can
+    also apply the foreground change asynchronously, so success is determined
+    from ``GetForegroundWindow`` rather than the ``SetForegroundWindow`` result.
+    """
     try:
         user32 = _user32()
-        if _HAS_PYWIN32:
-            win32gui.ShowWindow(hwnd, win32con.SW_RESTORE)
-            win32gui.SetForegroundWindow(hwnd)
-        else:
-            user32.ShowWindow(hwnd, 9)  # SW_RESTORE
-            user32.SetForegroundWindow(hwnd)
+        kernel32 = _kernel32()
+        target = int(hwnd)
+        pointer = ctypes.c_void_p(target)
+
+        user32.ShowWindow.argtypes = [ctypes.c_void_p, ctypes.c_int]
+        user32.ShowWindow.restype = ctypes.c_bool
+        user32.GetForegroundWindow.restype = ctypes.c_void_p
+        user32.GetWindowThreadProcessId.argtypes = [ctypes.c_void_p, ctypes.POINTER(ctypes.c_ulong)]
+        user32.GetWindowThreadProcessId.restype = ctypes.c_ulong
+        user32.AttachThreadInput.argtypes = [ctypes.c_ulong, ctypes.c_ulong, ctypes.c_bool]
+        user32.AttachThreadInput.restype = ctypes.c_bool
+        user32.BringWindowToTop.argtypes = [ctypes.c_void_p]
+        user32.BringWindowToTop.restype = ctypes.c_bool
+        user32.SetForegroundWindow.argtypes = [ctypes.c_void_p]
+        user32.SetForegroundWindow.restype = ctypes.c_bool
+        user32.keybd_event.argtypes = [ctypes.c_byte, ctypes.c_byte, ctypes.c_ulong, ctypes.c_void_p]
+        user32.keybd_event.restype = None
+
+        user32.ShowWindow(pointer, 9)  # SW_RESTORE
+        foreground = int(user32.GetForegroundWindow() or 0)
+        foreground_tid = (
+            int(user32.GetWindowThreadProcessId(ctypes.c_void_p(foreground), None) or 0)
+            if foreground
+            else 0
+        )
+        current_tid = int(kernel32.GetCurrentThreadId())
+        attached = False
+        if foreground_tid and foreground_tid != current_tid:
+            attached = bool(user32.AttachThreadInput(current_tid, foreground_tid, True))
+        try:
+            user32.BringWindowToTop(pointer)
+            for attempt in range(4):
+                user32.SetForegroundWindow(pointer)
+                time.sleep(0.15)
+                if int(user32.GetForegroundWindow() or 0) == target:
+                    break
+                if attempt == 1:
+                    user32.keybd_event(0x12, 0, 0, 0)  # Alt down
+                    try:
+                        user32.SetForegroundWindow(pointer)
+                        time.sleep(0.15)
+                    finally:
+                        user32.keybd_event(0x12, 0, 2, 0)  # Alt up
+        finally:
+            if attached:
+                user32.AttachThreadInput(current_tid, foreground_tid, False)
         time.sleep(0.2)
-        return int(user32.GetForegroundWindow()) == int(hwnd)
+        return int(user32.GetForegroundWindow() or 0) == target
     except Exception:
         return False
 
@@ -201,13 +271,14 @@ def send_shortcut(modifiers: list[str], key: str) -> bool:
             time.sleep(0.02)
     if key:
         if key.upper() in {"ENTER", "TAB", "ESC", "DELETE", "UP", "DOWN", "LEFT", "RIGHT"}:
-            return send_keys("{" + key.upper() + "}")
-        vk = user32.VkKeyScanW(ord(key[0]))
-        k = vk & 0xFF
-        user32.keybd_event(k, 0, 0, 0)
-        time.sleep(0.02)
-        user32.keybd_event(k, 0, 2, 0)
-        time.sleep(0.02)
+            send_keys("{" + key.upper() + "}")
+        else:
+            vk = user32.VkKeyScanW(ord(key[0]))
+            k = vk & 0xFF
+            user32.keybd_event(k, 0, 0, 0)
+            time.sleep(0.02)
+            user32.keybd_event(k, 0, 2, 0)
+            time.sleep(0.02)
     for vk in reversed(pressed):
         user32.keybd_event(vk, 0, 2, 0)
         time.sleep(0.02)
