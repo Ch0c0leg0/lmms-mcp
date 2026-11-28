@@ -10,8 +10,18 @@ from typing import Any
 from mcp.server.mcpserver import MCPServer
 
 from ..core.context import ServerContext
-from ..core.errors import LMMSRuntimeError, ProjectError
+from ..core.errors import LMMSMCPPermissionError, LMMSRuntimeError, ValidationError
+from ..project import bundle as bundle_ops
+from ..project import hydrogen as hydrogen_ops
+from ..project import midi as midi_ops
+from ..project.engine import ProjectEngine
 from ..project.safety import is_lmms_running
+
+
+_FORMATS = {"wav", "flac", "ogg", "mp3"}
+_INTERPOLATIONS = {"linear", "sincfastest", "sincmedium", "sincbest"}
+_MODES = {"s", "j", "m"}
+_OVERSAMPLING = {"1", "2", "4", "8"}
 
 
 def _lmms(settings) -> str:
@@ -19,7 +29,12 @@ def _lmms(settings) -> str:
 
 
 def _run(settings, args: list[str], timeout: int = 300) -> dict:
-    proc = subprocess.run([_lmms(settings)] + args, capture_output=True, text=True, timeout=timeout)
+    try:
+        proc = subprocess.run([_lmms(settings)] + args, capture_output=True, text=True, timeout=timeout)
+    except subprocess.TimeoutExpired as exc:
+        raise LMMSRuntimeError(f"LMMS command timed out after {timeout}s: {' '.join(args)}") from exc
+    except OSError as exc:
+        raise LMMSRuntimeError(f"Could not start LMMS: {exc}") from exc
     return {"returncode": proc.returncode, "stdout": proc.stdout, "stderr": proc.stderr}
 
 
@@ -70,15 +85,8 @@ def _write_lmmsrc(tree) -> None:
             last_exc = exc
             time.sleep(0.1)
     if last_exc is not None:
-        try:
-            if p.exists():
-                os.remove(p)
-            os.replace(tmp_path, p)
-            last_exc = None
-        except PermissionError as exc:
-            last_exc = exc
-    if last_exc is not None:
-        raise last_exc
+        tmp_path.unlink(missing_ok=True)
+        raise LMMSRuntimeError(f"Cannot write {p}: configuration file is locked") from last_exc
 
 
 def register(mcp: MCPServer, ctx: ServerContext) -> None:
@@ -154,40 +162,119 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         _write_lmmsrc(tree)
         return {"ok": True, "mididev": mididev}
 
-    @mcp.tool(name="lmms_import_midi", description="Import a MIDI/Hydrogen file using LMMS CLI.")
-    def lmms_import_midi(input_path: str, exit_after: bool = True) -> dict:
-        args = ["--import", input_path]
-        if exit_after:
-            args.append("-e")
-        res = _run(settings, args, timeout=120)
-        return {"returncode": res["returncode"], "stdout": res["stdout"], "stderr": res["stderr"]}
+    @mcp.tool(name="lmms_import_midi", description="Import a Standard MIDI File into a new LMMS project.")
+    def lmms_import_midi(input_path: str, output_path: str | None = None, exit_after: bool = True) -> dict:
+        source = settings.require_path(input_path, "MIDI import")
+        target = _render_output(output_path) if output_path else None
+        return midi_ops.import_midi(source, target)
 
     @mcp.tool(name="lmms_export_midi_if_supported", description="MIDI export capability check.")
     def lmms_export_midi_if_supported() -> dict:
-        return {"supported": False, "reason": "MIDI export is not available via CLI in this LMMS build; GUI export exists but is not automated reliably."}
+        return {"supported": True, "implementation": "built-in Standard MIDI File writer (project notes -> Type 1 SMF)", "cli_export_available": False}
 
-    @mcp.tool(name="lmms_render_audio", description="Render a project to audio using LMMS CLI.")
-    def lmms_render_audio(project_path: str, output_path: str, format: str = "wav", bitrate: int = 160, samplerate: int = 44100, float_depth: bool = False, loop: bool = False, interpolation: str = "sincbest") -> dict:
-        args = ["render", project_path, "-o", output_path, "-f", format, "-b", str(bitrate), "-s", str(samplerate), "-i", interpolation]
+    @mcp.tool(name="lmms_export_midi", description="Export project notes to a Standard MIDI File (.mid).")
+    def lmms_export_midi(project_path: str, output_path: str, track_names: list[str] | None = None) -> dict:
+        settings.require_path(project_path, "MIDI export")
+        target = _render_output(output_path)
+        engine = ProjectEngine.load(project_path)
+        return midi_ops.export_midi(engine, target, track_names=track_names)
+
+    def _render_output(path: str) -> Path:
+        target = Path(path).expanduser().resolve(strict=False)
+        allowed = [Path(d) for d in settings.authorized_project_directories]
+        allowed.append(Path(settings.default_export_directory))
+        for directory in allowed:
+            try:
+                target.relative_to(directory)
+                return target
+            except ValueError:
+                continue
+        raise LMMSMCPPermissionError(f"Render path not authorized: {path}")
+
+    def _validate_render_options(format: str, interpolation: str, mode: str, oversampling: int, samplerate: int) -> None:
+        if format.lower() not in _FORMATS:
+            raise ValidationError(f"Unsupported format: {format} (expected one of {sorted(_FORMATS)})")
+        if interpolation not in _INTERPOLATIONS:
+            raise ValidationError(f"Unsupported interpolation: {interpolation} (expected one of {sorted(_INTERPOLATIONS)})")
+        if mode not in _MODES:
+            raise ValidationError(f"Unsupported stereo mode: {mode} (expected s, j or m)")
+        if str(oversampling) not in _OVERSAMPLING:
+            raise ValidationError(f"Unsupported oversampling: {oversampling} (expected 1, 2, 4 or 8)")
+        if not 44100 <= samplerate <= 192000:
+            raise ValidationError(f"samplerate out of range (44100-192000): {samplerate}")
+
+    @mcp.tool(name="lmms_render_audio", description="Render a project to audio using LMMS CLI with all CLI options.")
+    def lmms_render_audio(project_path: str, output_path: str, format: str = "wav", bitrate: int = 160, samplerate: int = 44100, float_depth: bool = False, loop: bool = False, interpolation: str = "sincbest", mode: str = "j", oversampling: int = 2, profile_path: str | None = None) -> dict:
+        settings.require_render()
+        settings.require_path(project_path, "render project")
+        target = _render_output(output_path)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        _validate_render_options(format, interpolation, mode, oversampling, samplerate)
+        args = ["render", project_path, "-o", str(target), "-f", format, "-b", str(bitrate), "-s", str(samplerate), "-i", interpolation, "-m", mode, "-x", str(oversampling)]
+        if float_depth:
+            args.append("-a")
+        if loop:
+            args.append("-l")
+        if profile_path:
+            args += ["-p", str(_render_output(profile_path))]
+        res = _run(settings, args, timeout=600)
+        validation = _validate_audio(str(target), format)
+        return {"render": res, "validation": validation, "options": {"format": format, "samplerate": samplerate, "interpolation": interpolation, "mode": mode, "oversampling": oversampling, "float_depth": float_depth, "loop": loop}}
+
+    @mcp.tool(name="lmms_render_tracks", description="Render each track to a separate audio file.")
+    def lmms_render_tracks(project_path: str, output_dir: str, format: str = "wav", bitrate: int = 160, samplerate: int = 44100, interpolation: str = "sincbest", mode: str = "j", oversampling: int = 2, float_depth: bool = False, loop: bool = False) -> dict:
+        settings.require_render()
+        settings.require_path(project_path, "render project")
+        target_dir = _render_output(output_dir)
+        target_dir.mkdir(parents=True, exist_ok=True)
+        _validate_render_options(format, interpolation, mode, oversampling, samplerate)
+        args = ["rendertracks", project_path, "-o", str(target_dir), "-f", format, "-b", str(bitrate), "-s", str(samplerate), "-i", interpolation, "-m", mode, "-x", str(oversampling)]
         if float_depth:
             args.append("-a")
         if loop:
             args.append("-l")
         res = _run(settings, args, timeout=600)
-        # validate
-        validation = _validate_audio(output_path, format)
-        return {"render": res, "validation": validation}
+        outputs = sorted(str(p) for p in target_dir.iterdir() if p.is_file()) if target_dir.exists() else []
+        return {"render": res, "output_dir": str(target_dir), "outputs": outputs}
 
-    @mcp.tool(name="lmms_render_tracks", description="Render each track to a separate audio file.")
-    def lmms_render_tracks(project_path: str, output_dir: str, format: str = "wav", bitrate: int = 160, samplerate: int = 44100) -> dict:
-        Path(output_dir).mkdir(parents=True, exist_ok=True)
-        args = ["rendertracks", project_path, "-o", output_dir, "-f", format, "-b", str(bitrate), "-s", str(samplerate)]
-        res = _run(settings, args, timeout=600)
-        return {"render": res, "output_dir": output_dir}
+    @mcp.tool(name="lmms_dump_project_xml", description="Dump a .mmpz project to plain XML using the LMMS CLI.")
+    def lmms_dump_project_xml(project_path: str) -> dict:
+        settings.require_path(project_path, "dump project")
+        res = _run(settings, ["dump", project_path], timeout=120)
+        return {"returncode": res["returncode"], "xml": res["stdout"], "stderr": res["stderr"]}
+
+    @mcp.tool(name="lmms_upgrade_project", description="Upgrade an older project file to the current LMMS format.")
+    def lmms_upgrade_project(input_path: str, output_path: str | None = None) -> dict:
+        settings.require_path(input_path, "upgrade project")
+        args = ["upgrade", input_path]
+        if output_path:
+            out = _render_output(output_path)
+            out.parent.mkdir(parents=True, exist_ok=True)
+            args.append(str(out))
+        res = _run(settings, args, timeout=120)
+        return {"returncode": res["returncode"], "xml": res["stdout"], "stderr": res["stderr"], "output_path": output_path}
+
+    @mcp.tool(name="lmms_import_hydrogen", description="Import a Hydrogen pattern file into a new LMMS project.")
+    def lmms_import_hydrogen(input_path: str, output_path: str | None = None, exit_after: bool = True) -> dict:
+        source = settings.require_path(input_path, "Hydrogen import")
+        target = _render_output(output_path) if output_path else None
+        return hydrogen_ops.import_hydrogen(source, target)
 
     @mcp.tool(name="lmms_make_project_bundle", description="Project bundle capability check.")
     def lmms_make_project_bundle() -> dict:
-        return {"supported": False, "reason": "makebundle is not available in this LMMS binary."}
+        return {"supported": True, "implementation": "built-in sample copier; LMMS 1.2.2 CLI has no makebundle action"}
+
+    @mcp.tool(name="lmms_bundle_project", description="Copy a project and all its external samples into one portable directory.")
+    def lmms_bundle_project(project_path: str, output_path: str, sample_dir_name: str = "samples") -> dict:
+        settings.require_path(project_path, "project bundling")
+        target = _render_output(output_path)
+        if target.suffix.lower() not in {".mmp", ".mmpz"}:
+            raise ValidationError("Bundle output must be a .mmp or .mmpz project path")
+        engine = ProjectEngine.load(project_path)
+        lmms_samples = Path(settings.lmms_executable).resolve().parent / "data" / "samples"
+        return bundle_ops.bundle_project(
+            engine, target, sample_dir_name=sample_dir_name, search_roots=[lmms_samples]
+        )
 
     @mcp.tool(name="lmms_validate_audio", description="Validate an audio output file.")
     def lmms_validate_audio(path: str) -> dict:

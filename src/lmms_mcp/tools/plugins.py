@@ -59,6 +59,8 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
     @mcp.tool(name="lmms_add_instrument_track", description="Add an instrument track (alias).")
     def lmms_add_instrument_track(project_path: str, name: str, instrument: str = "tripleoscillator", dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file in use")
         from ..music import tracks as track_ops
@@ -70,8 +72,7 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "name": name, "instrument": instrument}
 
     @mcp.tool(name="lmms_get_instrument_parameters", description="Read instrument parameters from a track.")
@@ -83,6 +84,8 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
     @mcp.tool(name="lmms_set_instrument_parameters", description="Set instrument parameters on a track.")
     def lmms_set_instrument_parameters(project_path: str, track: Any, params: dict[str, Any], dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file in use")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
@@ -93,8 +96,7 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "params": params}
 
     @mcp.tool(name="lmms_get_effect_parameters", description="List effects and their parameters for a track or project.")
@@ -107,23 +109,27 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
     @mcp.tool(name="lmms_add_effect", description="Add an effect to a track.")
     def lmms_add_effect(project_path: str, track: Any, effect_name: str, params: dict[str, Any] | None = None, dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file in use")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+        added = {}
 
         def change(engine):
-            effect_engine.add_effect(engine, track, effect_name, params or {})
+            added.update(effect_engine.add_effect(engine, track, effect_name, params or {}))
 
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
-        return {"ok": True, "dry_run": dry_run, "effect": effect_name}
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
+        return {"ok": True, "dry_run": dry_run, "effect": effect_name, **added}
 
     @mcp.tool(name="lmms_remove_effect", description="Remove an effect by index from a track.")
     def lmms_remove_effect(project_path: str, track: Any, index: int, dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file in use")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
@@ -134,13 +140,14 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "index": index}
 
     @mcp.tool(name="lmms_set_effect_parameters", description="Set parameters on an effect by index.")
     def lmms_set_effect_parameters(project_path: str, track: Any, index: int, params: dict[str, Any], dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         if is_file_in_use(project_path):
             raise ProjectError("Project file in use")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
@@ -151,9 +158,65 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "params": params}
+
+    @mcp.tool(name="lmms_move_effect", description="Move an effect to another position in its chain.")
+    def lmms_move_effect(project_path: str, track: Any, index: int, position: int, dry_run: bool = False) -> dict:
+        _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
+        if is_file_in_use(project_path):
+            raise ProjectError("Project file in use")
+        tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+        moved = {}
+
+        def change(engine):
+            moved.update(effect_engine.move_effect(engine, track, index, position))
+
+        tx.begin()
+        tx.add_change(change)
+        tx.commit()
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
+        return {"ok": True, "dry_run": dry_run, **moved}
+
+    @mcp.tool(name="lmms_clear_effects", description="Remove all effects from a track or mixer channel (mixer:<name>).")
+    def lmms_clear_effects(project_path: str, track: Any, dry_run: bool = False) -> dict:
+        _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
+        if is_file_in_use(project_path):
+            raise ProjectError("Project file in use")
+        tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+        removed = 0
+
+        def change(engine):
+            nonlocal removed
+            removed = effect_engine.clear_effects(engine, track)
+
+        tx.begin()
+        tx.add_change(change)
+        tx.commit()
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
+        return {"ok": True, "dry_run": dry_run, "removed": removed}
+
+    @mcp.tool(name="lmms_enable_effects", description="Enable or bypass a whole effect chain.")
+    def lmms_enable_effects(project_path: str, track: Any, enabled: bool = True, dry_run: bool = False) -> dict:
+        _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
+        if is_file_in_use(project_path):
+            raise ProjectError("Project file in use")
+        tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+
+        def change(engine):
+            effect_engine.enable_effects(engine, track, enabled)
+
+        tx.begin()
+        tx.add_change(change)
+        tx.commit()
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
+        return {"ok": True, "dry_run": dry_run, "enabled": enabled}
 
     def _preset_dirs() -> list[Path]:
         dirs = []
@@ -179,6 +242,8 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
     @mcp.tool(name="lmms_load_preset", description="Load a preset onto a track's instrument.")
     def lmms_load_preset(project_path: str, track: Any, preset_path: str, dry_run: bool = False) -> dict:
         _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
         # Presets may live in the LMMS installation directory, which is not
         # necessarily an authorized project directory. Allow preset paths that
         # are under the LMMS root as well.
@@ -215,8 +280,7 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         tx.begin()
         tx.add_change(change)
         tx.commit()
-        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
-        ctx.last_project_path = project_path
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "preset": preset_path}
 
     @mcp.tool(name="lmms_save_preset", description="Save a track's instrument as a preset file.")
@@ -235,6 +299,9 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         etree.SubElement(root, "head")
         container = etree.SubElement(root, "instrumenttracksettings")
         container.append(etree.fromstring(etree.tostring(it)))
-        Path(preset_path).parent.mkdir(parents=True, exist_ok=True)
-        Path(preset_path).write_bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8"))
-        return {"ok": True, "preset_path": preset_path}
+        out = settings.require_path(preset_path, "preset output")
+        if out.suffix.lower() != ".xpf":
+            raise ProjectError(f"Preset output must be a .xpf file: {preset_path}")
+        out.parent.mkdir(parents=True, exist_ok=True)
+        out.write_bytes(etree.tostring(root, xml_declaration=True, encoding="UTF-8"))
+        return {"ok": True, "preset_path": str(out)}

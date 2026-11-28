@@ -361,8 +361,12 @@ class ProjectEngine:
         backup_dir.mkdir(parents=True, exist_ok=True)
         import datetime
 
-        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         dest = backup_dir / f"{self.document.path.name}.{stamp}.bak"
+        counter = 0
+        while dest.exists():
+            counter += 1
+            dest = backup_dir / f"{self.document.path.name}.{stamp}_{counter}.bak"
         shutil.copy2(self.document.path, dest)
         return dest
 

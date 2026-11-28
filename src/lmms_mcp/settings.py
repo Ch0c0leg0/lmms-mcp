@@ -9,6 +9,8 @@ from typing import Any
 
 from pydantic import BaseModel, Field, field_validator
 
+from .core.errors import LMMSMCPPermissionError
+
 
 class SafetySettings(BaseModel):
     allow_gui_automation: bool = False
@@ -80,6 +82,29 @@ class ServerSettings(BaseModel):
             except ValueError:
                 continue
         return False
+
+    def require_path(self, path: str | Path, purpose: str = "path") -> Path:
+        """Resolve a path and reject anything outside authorized directories."""
+        target = Path(path).expanduser().resolve(strict=False)
+        if not self.is_path_authorized(target):
+            raise LMMSMCPPermissionError(f"Path not authorized for {purpose}: {path}")
+        return target
+
+    def require_write(self) -> None:
+        if not self.safety.allow_project_writes:
+            raise LMMSMCPPermissionError("Project writes are disabled by configuration")
+
+    def require_render(self) -> None:
+        if not self.safety.allow_rendering:
+            raise LMMSMCPPermissionError("Rendering is disabled by configuration")
+
+    def require_gui(self) -> None:
+        if not (self.safety.allow_gui_automation and self.gui_automation.enabled):
+            raise LMMSMCPPermissionError("GUI automation is disabled by configuration")
+
+    def require_backup(self) -> None:
+        if self.safety.require_project_backups and not self.backup_directory:
+            raise LMMSMCPPermissionError("A backup directory is required by configuration")
 
 
 def _default_config() -> dict[str, Any]:

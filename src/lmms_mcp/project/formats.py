@@ -125,8 +125,12 @@ def save_document(
 
         backup_dir = backup_dir or destination.parent
         backup_dir.mkdir(parents=True, exist_ok=True)
-        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         backup_path = backup_dir / f"{destination.name}.{stamp}.bak"
+        counter = 0
+        while backup_path.exists():
+            counter += 1
+            backup_path = backup_dir / f"{destination.name}.{stamp}_{counter}.bak"
         shutil.copy2(destination, backup_path)
 
     xml_bytes = serialize_document(doc)
@@ -135,34 +139,32 @@ def save_document(
     else:
         out_bytes = xml_bytes
 
-    # Atomic write
-    tmp = destination.with_suffix(destination.suffix + ".tmp")
-    tmp.write_bytes(out_bytes)
+    # Atomic write with an unpredictable temporary name in the same directory.
     import os
+    import tempfile
     import time
 
-    with open(tmp, "r+b") as f:
-        os.fsync(f.fileno())
-    # Retry replace to handle transient Windows locks
-    last_exc = None
-    for _ in range(20):
-        try:
-            tmp.replace(destination)
-            last_exc = None
-            break
-        except PermissionError as exc:
-            last_exc = exc
-            time.sleep(0.1)
-    if last_exc is not None:
-        try:
-            if destination.exists():
-                os.remove(destination)
-            tmp.replace(destination)
-            last_exc = None
-        except PermissionError as exc:
-            last_exc = exc
-    if last_exc is not None:
-        raise last_exc
+    fd, tmp_name = tempfile.mkstemp(prefix=".lmms_mcp_", dir=str(destination.parent))
+    os.close(fd)
+    tmp = Path(tmp_name)
+    try:
+        tmp.write_bytes(out_bytes)
+        with open(tmp, "r+b") as f:
+            os.fsync(f.fileno())
+        # Retry replace to handle transient Windows locks.
+        last_exc: OSError | None = None
+        for _ in range(20):
+            try:
+                tmp.replace(destination)
+                last_exc = None
+                break
+            except PermissionError as exc:
+                last_exc = exc
+                time.sleep(0.1)
+        if last_exc is not None:
+            raise PermissionError(f"Cannot write {destination}: file is locked by another process") from last_exc
+    finally:
+        tmp.unlink(missing_ok=True)
     return destination
 
 

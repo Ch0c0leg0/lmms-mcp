@@ -1,93 +1,208 @@
-"""Effect chain manipulation via project XML."""
+"""Effect-chain manipulation via project XML.
+
+All mutating operations use the same target resolution as :func:`list_effects`,
+so the ``index`` returned by a listing can be passed directly to
+``remove_effect`` / ``set_effect_parameters``. Targets may be a track name or
+index, or ``mixer:<channel name>`` for a mixer channel.
+"""
 
 from __future__ import annotations
 
+from typing import Any
+
 from lxml import etree
 
+from ..core.errors import ValidationError
 from ..project.engine import ProjectEngine
 
 
-def _track(engine: ProjectEngine, selector):
-    t = engine.get_track(selector)
-    if t is None:
-        raise ValueError(f"Track not found: {selector}")
-    return t
+def _all_tracks(engine: ProjectEngine) -> list:
+    container = engine._song_container()
+    if container is None:
+        return []
+    tracks = list(container.findall("track"))
+    # Flatten nested Beat+Bassline tracks without mutating the list being iterated.
+    for track in list(tracks):
+        nested = track.find("bbtrack/trackcontainer")
+        if nested is not None:
+            tracks.extend(nested.findall("track"))
+    return tracks
 
 
-def list_effects(engine: ProjectEngine, track_selector=None) -> list[dict]:
-    result = []
+def _resolve_target(engine: ProjectEngine, selector: Any, *, create: bool = False) -> dict[str, Any]:
+    if selector is None:
+        raise ValidationError("An effect target is required (track name/index or 'mixer:<channel>')")
+
+    if isinstance(selector, str) and selector.startswith("mixer:"):
+        name = selector.split(":", 1)[1]
+        mixer = engine.document.root.find("song/fxmixer")
+        if mixer is None:
+            raise ValidationError("Project has no FX mixer")
+        channels = mixer.findall("fxchannel")
+        channel = None
+        for index, candidate in enumerate(channels):
+            if candidate.get("name") == name or str(index) == name:
+                channel = candidate
+                break
+        if channel is None:
+            raise ValidationError(f"Mixer channel not found: {name}")
+        fx = channel.find("fxchain")
+        if fx is None and create:
+            fx = etree.SubElement(channel, "fxchain", {"numofeffects": "0", "enabled": "0"})
+        return {
+            "kind": "mixer",
+            "name": channel.get("name", ""),
+            "selector": f"mixer:{channel.get('name', name)}",
+            "element": channel,
+            "fxchain": fx,
+        }
+
+    track = engine.get_track(selector)
+    if track is None:
+        raise ValidationError(f"Track not found: {selector}")
+    fx = track.find(".//fxchain")
+    if fx is None and create:
+        instrument = track.find("instrumenttrack")
+        parent = instrument if instrument is not None else track
+        fx = etree.SubElement(parent, "fxchain", {"numofeffects": "0", "enabled": "0"})
+    return {
+        "kind": "track",
+        "name": track.get("name", ""),
+        "selector": selector,
+        "element": track,
+        "fxchain": fx,
+    }
+
+
+def _effect_entries(target: dict[str, Any], chain_index: int = 0) -> list[dict[str, Any]]:
+    fx = target["fxchain"]
+    if fx is None:
+        return []
+    return [
+        {
+            "target": target["selector"],
+            "target_type": target["kind"],
+            "target_name": target["name"],
+            "chain_index": chain_index,
+            "index": index,
+            "name": effect.get("name", ""),
+            "params": dict(effect.attrib),
+        }
+        for index, effect in enumerate(fx.findall("effect"))
+    ]
+
+
+def list_effects(engine: ProjectEngine, track_selector: Any | None = None) -> list[dict[str, Any]]:
+    """List effects with indices that the mutation tools understand."""
     if track_selector is not None:
-        track = _track(engine, track_selector)
-        for fx in track.findall(".//fxchain"):
-            for eff in fx.findall("effect"):
-                result.append({"track": track.get("name"), "params": dict(eff.attrib)})
-    else:
-        container = engine._song_container()
-        if container is not None:
-            candidates = list(container.findall("track"))
-            for t in candidates:
-                nested = t.find("bbtrack/trackcontainer")
-                if nested is not None:
-                    candidates.extend(nested.findall("track"))
-            for track in candidates:
-                for fx in track.findall(".//fxchain"):
-                    for eff in fx.findall("effect"):
-                        result.append({"track": track.get("name"), "params": dict(eff.attrib)})
-    # mixer channels
+        return _effect_entries(_resolve_target(engine, track_selector))
+
+    result: list[dict[str, Any]] = []
+    for track in _all_tracks(engine):
+        target = {
+            "kind": "track",
+            "name": track.get("name", ""),
+            "selector": track.get("name", ""),
+            "fxchain": track.find(".//fxchain"),
+        }
+        result.extend(_effect_entries(target))
     mixer = engine.document.root.find("song/fxmixer")
     if mixer is not None:
-        for ch in mixer.findall("fxchannel"):
-            fx = ch.find("fxchain")
-            if fx is not None:
-                for eff in fx.findall("effect"):
-                    result.append({"mixer_channel": ch.get("name"), "params": dict(eff.attrib)})
+        for channel in mixer.findall("fxchannel"):
+            target = {
+                "kind": "mixer",
+                "name": channel.get("name", ""),
+                "selector": f"mixer:{channel.get('name', '')}",
+                "fxchain": channel.find("fxchain"),
+            }
+            result.extend(_effect_entries(target))
     return result
 
 
-def add_effect(engine: ProjectEngine, track_selector, effect_name: str, params: dict | None = None, position: int | None = None) -> None:
-    track = _track(engine, track_selector)
-    fx = track.find(".//fxchain")
-    if fx is None:
-        # create under instrumenttrack if present, else under track
-        it = track.find("instrumenttrack")
-        if it is not None:
-            fx = etree.SubElement(it, "fxchain", {"numofeffects": "0", "enabled": "0"})
-        else:
-            fx = etree.SubElement(track, "fxchain", {"numofeffects": "0", "enabled": "0"})
-    eff = etree.Element("effect", {"name": effect_name})
-    if params:
-        for k, v in params.items():
-            eff.set(k, str(v))
-    # enable
-    fx.set("enabled", "1")
+def _sync_chain(fx) -> None:
     effects = fx.findall("effect")
-    if position is None or position >= len(effects):
-        fx.append(eff)
+    fx.set("numofeffects", str(len(effects)))
+    fx.set("enabled", "1" if effects else "0")
+
+
+def add_effect(
+    engine: ProjectEngine,
+    track_selector: Any,
+    effect_name: str,
+    params: dict[str, Any] | None = None,
+    position: int | None = None,
+) -> dict[str, Any]:
+    target = _resolve_target(engine, track_selector, create=True)
+    fx = target["fxchain"]
+    effect = etree.Element("effect", {"name": effect_name})
+    for key, value in (params or {}).items():
+        effect.set(key, str(value))
+    effects = fx.findall("effect")
+    if position is None or position < 0 or position >= len(effects):
+        fx.append(effect)
+        index = len(effects)
     else:
-        fx.insert(position, eff)
-    fx.set("numofeffects", str(len(fx.findall("effect"))))
+        fx.insert(position, effect)
+        index = position
+    _sync_chain(fx)
+    return {"target": target["selector"], "index": index, "name": effect_name}
 
 
-def remove_effect(engine: ProjectEngine, track_selector, index: int) -> None:
-    track = _track(engine, track_selector)
-    fx = track.find(".//fxchain")
+def _effect_at(engine: ProjectEngine, track_selector: Any, index: int):
+    target = _resolve_target(engine, track_selector)
+    fx = target["fxchain"]
     if fx is None:
-        raise ValueError("No fxchain")
+        raise ValidationError(f"No effect chain on target {track_selector!r}")
     effects = fx.findall("effect")
     if index < 0 or index >= len(effects):
-        raise ValueError("Effect index out of range")
-    fx.remove(effects[index])
-    fx.set("numofeffects", str(len(fx.findall("effect"))))
+        raise ValidationError(f"Effect index {index} out of range (have {len(effects)})")
+    return target, fx, effects, effects[index]
 
 
-def set_effect_parameters(engine: ProjectEngine, track_selector, effect_index: int, params: dict) -> None:
-    track = _track(engine, track_selector)
-    fx = track.find(".//fxchain")
+def remove_effect(engine: ProjectEngine, track_selector: Any, index: int) -> dict[str, Any]:
+    target, fx, _effects, effect = _effect_at(engine, track_selector, index)
+    name = effect.get("name", "")
+    fx.remove(effect)
+    _sync_chain(fx)
+    return {"target": target["selector"], "index": index, "name": name}
+
+
+def set_effect_parameters(engine: ProjectEngine, track_selector: Any, index: int, params: dict[str, Any]) -> dict[str, Any]:
+    _target, _fx, _effects, effect = _effect_at(engine, track_selector, index)
+    for key, value in params.items():
+        effect.set(key, str(value))
+    return {"index": index, "params": dict(params)}
+
+
+def move_effect(engine: ProjectEngine, track_selector: Any, index: int, position: int) -> dict[str, Any]:
+    """Move an effect to another position inside the same chain."""
+    target, fx, effects, effect = _effect_at(engine, track_selector, index)
+    if position < 0 or position >= len(effects):
+        raise ValidationError(f"Target position {position} out of range (have {len(effects)})")
+    fx.remove(effect)
+    fx.insert(position, effect)
+    _sync_chain(fx)
+    return {"target": target["selector"], "from": index, "to": position}
+
+
+def clear_effects(engine: ProjectEngine, track_selector: Any) -> int:
+    """Remove every effect from a target chain."""
+    target = _resolve_target(engine, track_selector)
+    fx = target["fxchain"]
     if fx is None:
-        raise ValueError("No fxchain")
-    effects = fx.findall("effect")
-    if effect_index < 0 or effect_index >= len(effects):
-        raise ValueError("Effect index out of range")
-    eff = effects[effect_index]
-    for k, v in params.items():
-        eff.set(k, str(v))
+        return 0
+    count = len(fx.findall("effect"))
+    for effect in fx.findall("effect"):
+        fx.remove(effect)
+    _sync_chain(fx)
+    return count
+
+
+def enable_effects(engine: ProjectEngine, track_selector: Any, enabled: bool) -> bool:
+    """Enable or bypass a whole effect chain."""
+    target = _resolve_target(engine, track_selector)
+    fx = target["fxchain"]
+    if fx is None:
+        raise ValidationError(f"No effect chain on target {track_selector!r}")
+    fx.set("enabled", "1" if enabled else "0")
+    return enabled

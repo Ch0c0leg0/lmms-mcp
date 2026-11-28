@@ -3,8 +3,10 @@
 from __future__ import annotations
 
 import hashlib
+import os
 import shutil
 import tempfile
+import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
@@ -35,10 +37,15 @@ class ProjectTransaction:
         self.backup_dir.mkdir(parents=True, exist_ok=True)
         import datetime
 
-        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S")
+        stamp = datetime.datetime.now().strftime("%Y%m%d_%H%M%S_%f")
         self._backup_path = self.backup_dir / f"{self.source_path.name}.{stamp}.bak"
+        counter = 0
+        while self._backup_path.exists():
+            counter += 1
+            self._backup_path = self.backup_dir / f"{self.source_path.name}.{stamp}_{counter}.bak"
         if not self.dry_run:
             shutil.copy2(self.source_path, self._backup_path)
+            os.chmod(self._backup_path, 0o600)
         self._engine = ProjectEngine.load(self.source_path)
         return self._engine
 
@@ -79,8 +86,10 @@ class ProjectTransaction:
         dest = Path(destination) if destination else self.source_path
 
         if self.dry_run:
-            # serialize to temp only
-            tmp = Path(tempfile.mkstemp(prefix="lmms_dryrun_")[1])
+            # Serialize to a temp file, closing the descriptor immediately.
+            fd, tmp_name = tempfile.mkstemp(prefix="lmms_dryrun_")
+            os.close(fd)
+            tmp = Path(tmp_name)
             xml = serialize_document(self.engine.document)
             if self.engine.document.format.value == "mmpz":
                 from .formats import _compress_mmpz
@@ -94,7 +103,6 @@ class ProjectTransaction:
         tmp_dir = dest.parent
         tmp_dir.mkdir(parents=True, exist_ok=True)
         fd, tmp_name = tempfile.mkstemp(prefix=".lmms_tmp_", dir=str(tmp_dir))
-        import os
         os.close(fd)
         tmp_path = Path(tmp_name)
         try:
@@ -105,13 +113,9 @@ class ProjectTransaction:
                 tmp_path.write_bytes(_compress_mmpz(xml))
             else:
                 tmp_path.write_bytes(xml)
-            # fsync
-            import os
-
             with open(tmp_path, "r+b") as f:
                 os.fsync(f.fileno())
-            import time, os
-            last_exc = None
+            last_exc: OSError | None = None
             for _ in range(20):
                 try:
                     tmp_path.replace(dest)
@@ -120,17 +124,12 @@ class ProjectTransaction:
                 except PermissionError as exc:
                     last_exc = exc
                     time.sleep(0.1)
+            # Never remove the destination: that risks data loss when the
+            # replacement subsequently fails. Report the lock instead.
             if last_exc is not None:
-                # Fallback: remove then replace
-                try:
-                    if dest.exists():
-                        os.remove(dest)
-                    tmp_path.replace(dest)
-                    last_exc = None
-                except PermissionError as exc:
-                    last_exc = exc
-            if last_exc is not None:
-                raise last_exc
+                raise ProjectError(
+                    f"Cannot write {dest}: file is locked by another process"
+                ) from last_exc
         finally:
             if tmp_path.exists():
                 tmp_path.unlink(missing_ok=True)
