@@ -1,11 +1,13 @@
 # LMMS OpenCode MCP
 
+> ⚠️ **Ce projet a été entièrement généré par une IA (intelligence artificielle).** Il peut donc contenir des bugs, des comportements inattendus ou des limitations. Utilisez-le avec précaution et n'hésitez pas à signaler tout problème via les Issues GitHub. Les contributions sont les bienvenues !
+
 MCP server for controlling LMMS via project files, CLI, and automation. Exposes 82 tools covering projects, tracks, instruments, effects, patterns, notes, arrangement, rendering, audio/MIDI settings, and GUI automation.
 
 ## Requirements
 
 - Python 3.11+
-- LMMS 1.2.2+ installed
+- LMMS 1.2.2+ installed (tested with 1.2.2; other 1.2.x versions may work)
 - OpenCode (or any MCP client)
 
 ## Installation
@@ -13,8 +15,8 @@ MCP server for controlling LMMS via project files, CLI, and automation. Exposes 
 ### 1. Clone the repository
 
 ```bash
-git clone https://github.com/<your-username>/lmms-opencode-mcp.git
-cd lmms-opencode-mcp
+git clone https://github.com/Ch0c0leg0/lmms-mcp.git
+cd lmms-mcp
 ```
 
 ### 2. Create a virtual environment and install dependencies
@@ -37,54 +39,11 @@ pip install -e .
 
 ### 3. Configure
 
-Edit `config/default.json` to point to your LMMS installation:
-
-```json
-{
-  "lmms_executable": "C:\\Path\\To\\LMMS\\lmms.exe",
-  "working_directory": "C:\\Path\\To\\LMMS\\Projects",
-  "authorized_project_directories": [
-    "C:\\Path\\To\\LMMS\\Projects"
-  ],
-  "backup_directory": "C:\\Path\\To\\Backups",
-  "default_export_directory": "C:\\Path\\To\\Exports",
-  "logging_level": "INFO",
-  "safety": {
-    "allow_gui_automation": false,
-    "allow_project_writes": true,
-    "allow_rendering": true,
-    "require_project_backups": true
-  },
-  "gui_automation": { "enabled": false },
-  "native_bridge": { "enabled": false, "endpoint": null }
-}
-```
+Edit `config/default.json` to point to your LMMS installation.
 
 ### 4. Register with OpenCode
 
-Add to `~/.config/opencode/opencode.json` (or your OpenCode config):
-
-```json
-{
-  "mcp": {
-    "servers": {
-      "lmms": {
-        "type": "local",
-        "command": [
-          "C:\\Path\\To\\lmms-opencode-mcp\\.venv\\Scripts\\python.exe",
-          "-m", "lmms_mcp",
-          "--config", "C:\\Path\\To\\lmms-opencode-mcp\\config\\default.json"
-        ],
-        "cwd": "C:\\Path\\To\\lmms-opencode-mcp",
-        "environment": {
-          "PYTHONPATH": "C:\\Path\\To\\lmms-opencode-mcp\\src"
-        },
-        "protocol": "2026-07-28"
-      }
-    }
-  }
-}
-```
+Add to `~/.config/opencode/opencode.json` (see config example in repo).
 
 ### 5. Run tests
 
@@ -92,12 +51,6 @@ Add to `~/.config/opencode/opencode.json` (or your OpenCode config):
 .\scripts\run_tests.ps1
 # or
 python -m pytest -q
-```
-
-### 6. Start the server (optional, for manual testing)
-
-```powershell
-.\scripts\start_server.ps1
 ```
 
 ## Features
@@ -112,6 +65,23 @@ python -m pytest -q
 - **Music theory**: chords, scales, pitch/timing conversion
 - **GUI**: window management, shortcuts (best-effort)
 - **Diagnostics**: status, capabilities, diagnostics, server info
+
+## Contributing
+
+Les contributions sont les bienvenues ! Pour ajouter un contributeur :
+
+1. **Fork** le dépôt sur GitHub.
+2. Crée une branche pour ta modification : `git checkout -b feature/ma-feature`
+3. Commit et push : `git commit -m "..." && git push origin feature/ma-feature`
+4. Ouvre une **Pull Request** sur GitHub.
+
+Pour devenir **collaborateur** (accès en écriture) :
+- Le propriétaire du repo va dans **Settings → Collaborators → Add people** et invite ton nom d'utilisateur GitHub.
+- Tu recevras une invitation par email/notification GitHub.
+
+## Disclaimer
+
+Ce projet est généré par IA. Il peut contenir des bugs ou des comportements inattendus. Utilisez-le à vos risques et périls. Les rapports de bugs et les PR sont encouragés.
 
 ## License
 
