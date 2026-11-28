@@ -1,0 +1,1705 @@
+{
+  "version": "1.0",
+  "phase": "discovery",
+  "lmms_version": "1.2.2",
+  "features": [
+    {
+      "id": "app.gui.file_menu",
+      "display_name": "File Menu",
+      "description": "Project lifecycle menu actions",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "src/gui/MainWindow.cpp",
+      "gui_location": "Menu Bar > File",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "app.gui.edit_menu",
+      "display_name": "Edit Menu",
+      "description": "Undo, redo, scales, settings",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "src/gui/MainWindow.cpp",
+      "gui_location": "Menu Bar > Edit",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "app.gui.view_menu",
+      "display_name": "View Menu",
+      "description": "Editor and panel toggles",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "src/gui/MainWindow.cpp",
+      "gui_location": "Menu Bar > View",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "gui_automation",
+        "keyboard_shortcuts"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "app.gui.tools_menu",
+      "display_name": "Tools Menu",
+      "description": "Tool plugins such as LADSPA Browser and Tap Tempo",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "src/gui/MainWindow.cpp",
+      "gui_location": "Menu Bar > Tools",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "gui_automation"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "app.gui.help_menu",
+      "display_name": "Help Menu",
+      "description": "Help and about",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "src/gui/MainWindow.cpp",
+      "gui_location": "Menu Bar > Help",
+      "parameters": [],
+      "read": true,
+      "write": false,
+      "control_methods": [
+        "gui_automation"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "project.create_new",
+      "display_name": "Create New Project",
+      "description": "Create a new empty project",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::createNewProject",
+      "gui_location": "File > New",
+      "parameters": [],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.open",
+      "display_name": "Open Project",
+      "description": "Open an existing project file",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::openProject",
+      "gui_location": "File > Open",
+      "parameters": [
+        "path"
+      ],
+      "read": true,
+      "write": false,
+      "control_methods": [
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.save",
+      "display_name": "Save Project",
+      "description": "Save current project",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::saveProject",
+      "gui_location": "File > Save",
+      "parameters": [
+        "path"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.save_as",
+      "display_name": "Save Project As",
+      "description": "Save project to a new path",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::saveProjectAs",
+      "gui_location": "File > Save As",
+      "parameters": [
+        "path"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.save_as_new_version",
+      "display_name": "Save as New Version",
+      "description": "Save incremented version",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::saveProjectAsNewVersion",
+      "gui_location": "File > Save as New Version",
+      "parameters": [],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.import_midi_hydrogen",
+      "display_name": "Import MIDI or Hydrogen",
+      "description": "Import external MIDI/Hydrogen file",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::onImportProject",
+      "gui_location": "File > Import",
+      "parameters": [
+        "path"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "cli",
+        "gui_automation",
+        "project_file"
+      ],
+      "verification": "cli_help",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.export",
+      "display_name": "Export Project",
+      "description": "Export project to another format",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::onExportProject",
+      "gui_location": "File > Export",
+      "parameters": [
+        "path",
+        "format"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "gui_automation"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.export_tracks",
+      "display_name": "Export Tracks",
+      "description": "Export each track to separate file",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::onExportProjectTracks",
+      "gui_location": "File > Export Tracks",
+      "parameters": [
+        "directory",
+        "format"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "cli",
+        "gui_automation"
+      ],
+      "verification": "cli_tested",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.export_midi",
+      "display_name": "Export MIDI",
+      "description": "Export project as MIDI",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "MainWindow::onExportProjectMidi",
+      "gui_location": "File > Export MIDI",
+      "parameters": [
+        "path"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "gui_automation"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "project.upgrade",
+      "display_name": "Upgrade Project",
+      "description": "Upgrade older project file",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "DataFile",
+      "gui_location": "CLI",
+      "parameters": [
+        "input",
+        "output"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "cli"
+      ],
+      "verification": "cli_tested",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "project.dump",
+      "display_name": "Dump Project XML",
+      "description": "Decompress .mmpz to XML",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "main.cpp dump",
+      "gui_location": "CLI",
+      "parameters": [
+        "input"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "cli"
+      ],
+      "verification": "cli_tested",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "project.render",
+      "display_name": "Render Project",
+      "description": "Render full project to audio",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "main.cpp render",
+      "gui_location": "CLI",
+      "parameters": [
+        "format",
+        "bitrate",
+        "samplerate",
+        "output",
+        "interpolation",
+        "oversampling",
+        "loop",
+        "mode",
+        "float"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "cli"
+      ],
+      "verification": "cli_tested",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "project.render_tracks",
+      "display_name": "Render Tracks",
+      "description": "Render each track to separate audio file",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "main.cpp rendertracks",
+      "gui_location": "CLI",
+      "parameters": [
+        "format",
+        "bitrate",
+        "samplerate",
+        "output",
+        "interpolation",
+        "oversampling",
+        "loop",
+        "mode",
+        "float"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "cli"
+      ],
+      "verification": "cli_tested",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "project.master_settings",
+      "display_name": "Master Settings",
+      "description": "BPM, time signature, master volume, master pitch",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "lmms-project/head",
+      "gui_location": "Song Editor / timeline",
+      "parameters": [
+        "bpm",
+        "timesig_numerator",
+        "timesig_denominator",
+        "mastervol",
+        "masterpitch"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "project.notes",
+      "display_name": "Project Notes",
+      "description": "Rich text notes stored in project",
+      "category": "project",
+      "availability": "available",
+      "internal_reference": "lmms-project/projectnotes",
+      "gui_location": "View > Project Notes",
+      "parameters": [
+        "html_content"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file",
+        "gui_automation"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "track.instrument",
+      "display_name": "Instrument Track",
+      "description": "Track containing an instrument plugin",
+      "category": "track",
+      "availability": "available",
+      "internal_reference": "src/tracks/InstrumentTrack.cpp",
+      "gui_location": "Song Editor / Beat+Bassline Editor",
+      "parameters": [
+        "name",
+        "muted",
+        "solo",
+        "vol",
+        "pan",
+        "pitch",
+        "fxch",
+        "basenote",
+        "pitchrange"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "track.sample",
+      "display_name": "Sample Track",
+      "description": "Track for sample playback",
+      "category": "track",
+      "availability": "available",
+      "internal_reference": "src/tracks/SampleTrack.cpp",
+      "gui_location": "Song Editor",
+      "parameters": [
+        "name",
+        "muted",
+        "solo",
+        "vol",
+        "pan"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "track.pattern",
+      "display_name": "Pattern Track (Beat/Bassline)",
+      "description": "Container for drum/melody patterns",
+      "category": "track",
+      "availability": "available",
+      "internal_reference": "src/tracks/PatternTrack.cpp",
+      "gui_location": "Beat+Bassline Editor",
+      "parameters": [
+        "name",
+        "muted",
+        "solo"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "track.automation",
+      "display_name": "Automation Track",
+      "description": "Track for automation patterns",
+      "category": "track",
+      "availability": "available",
+      "internal_reference": "src/tracks/AutomationTrack.cpp",
+      "gui_location": "Song Editor / Automation Editor",
+      "parameters": [
+        "name",
+        "muted",
+        "solo"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "pattern.note",
+      "display_name": "Note Pattern",
+      "description": "Notes in a pattern",
+      "category": "pattern",
+      "availability": "available",
+      "internal_reference": "lmms-project/pattern/note",
+      "gui_location": "Piano Roll / Beat+Bassline Editor",
+      "parameters": [
+        "pos",
+        "key",
+        "len",
+        "vol",
+        "pan"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "pattern.automation",
+      "display_name": "Automation Pattern",
+      "description": "Automation curve pattern",
+      "category": "pattern",
+      "availability": "available",
+      "internal_reference": "lmms-project/automationpattern",
+      "gui_location": "Automation Editor",
+      "parameters": [
+        "pos",
+        "prog",
+        "tens",
+        "mute",
+        "len",
+        "name"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.triple_oscillator",
+      "display_name": "Triple Oscillator",
+      "description": "Native synthesizer",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/TripleOscillator",
+      "gui_location": "Instrument track",
+      "parameters": [
+        "wavetype0",
+        "wavetype1",
+        "wavetype2",
+        "coarse0",
+        "coarse1",
+        "coarse2",
+        "finer0",
+        "finer1",
+        "finer2",
+        "vol0",
+        "vol1",
+        "vol2",
+        "pan0",
+        "pan1",
+        "pan2"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "instrument.audio_file_processor",
+      "display_name": "Audio File Processor",
+      "description": "Sample playback instrument",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/AudioFileProcessor",
+      "gui_location": "Instrument track",
+      "parameters": [
+        "src",
+        "amp",
+        "looped",
+        "reversed",
+        "interp"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "instrument.zynaddsubfx",
+      "display_name": "ZynAddSubFX",
+      "description": "Advanced synthesizer",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/ZynAddSubFx",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.sf2_player",
+      "display_name": "SoundFont Player",
+      "description": "SF2 soundfont instrument",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Sf2Player",
+      "gui_location": "Instrument track",
+      "parameters": [
+        "sf2_path"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.gig_player",
+      "display_name": "GIG Player",
+      "description": "GIG sample instrument",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/GigPlayer",
+      "gui_location": "Instrument track",
+      "parameters": [
+        "gig_path"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "mixer.channels",
+      "display_name": "Mixer Channels",
+      "description": "FX mixer channels and routing",
+      "category": "mixer",
+      "availability": "available",
+      "internal_reference": "src/core/Mixer.cpp",
+      "gui_location": "Mixer",
+      "parameters": [
+        "num",
+        "muted",
+        "volume",
+        "name",
+        "soloed"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "mixer.fx_chain",
+      "display_name": "FX Chain",
+      "description": "Effect chain on track or mixer channel",
+      "category": "mixer",
+      "availability": "available",
+      "internal_reference": "src/core/EffectChain.cpp",
+      "gui_location": "Mixer / Instrument track",
+      "parameters": [
+        "numofeffects",
+        "enabled"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "project_xml",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "effect.native",
+      "display_name": "Native Effects",
+      "description": "Built-in effect plugins",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/*Effect",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.ladspa",
+      "display_name": "LADSPA Effects",
+      "description": "LADSPA plugin effects",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/LadspaEffect",
+      "gui_location": "FX chain / LADSPA Browser",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "automation.lfo_controller",
+      "display_name": "LFO Controller",
+      "description": "Low-frequency oscillator automation",
+      "category": "automation",
+      "availability": "available",
+      "internal_reference": "src/core/LfoController.cpp",
+      "gui_location": "Controller Rack",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "automation.peak_controller",
+      "display_name": "Peak Controller",
+      "description": "Peak-following automation controller",
+      "category": "automation",
+      "availability": "available",
+      "internal_reference": "src/core/PeakController.cpp",
+      "gui_location": "Controller Rack",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "midi.import",
+      "display_name": "MIDI Import",
+      "description": "Import MIDI file",
+      "category": "midi",
+      "availability": "available",
+      "internal_reference": "plugins/MidiImport",
+      "gui_location": "File > Import",
+      "parameters": [
+        "path"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "cli",
+        "gui_automation"
+      ],
+      "verification": "cli_help",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "midi.export",
+      "display_name": "MIDI Export",
+      "description": "Export project to MIDI",
+      "category": "midi",
+      "availability": "available",
+      "internal_reference": "plugins/MidiExport",
+      "gui_location": "File > Export MIDI",
+      "parameters": [
+        "path"
+      ],
+      "read": false,
+      "write": true,
+      "control_methods": [
+        "gui_automation"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "settings.audio",
+      "display_name": "Audio Settings",
+      "description": "Audio backend and device configuration",
+      "category": "settings",
+      "availability": "available",
+      "internal_reference": ".lmmsrc.xml/audio*",
+      "gui_location": "Edit > Settings > Audio",
+      "parameters": [
+        "backend",
+        "device",
+        "framesperaudiobuffer",
+        "hqaudio"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "config_file",
+        "gui_automation"
+      ],
+      "verification": "config_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "settings.midi",
+      "display_name": "MIDI Settings",
+      "description": "MIDI device configuration",
+      "category": "settings",
+      "availability": "available",
+      "internal_reference": ".lmmsrc.xml/mixer mididev",
+      "gui_location": "Edit > Settings > MIDI",
+      "parameters": [
+        "mididev"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "config_file",
+        "gui_automation"
+      ],
+      "verification": "config_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "settings.paths",
+      "display_name": "Paths Settings",
+      "description": "Working directories for plugins and samples",
+      "category": "settings",
+      "availability": "available",
+      "internal_reference": ".lmmsrc.xml/paths",
+      "gui_location": "Edit > Settings > Paths",
+      "parameters": [
+        "workingdir",
+        "vstdir",
+        "laddir",
+        "gigdir",
+        "sf2dir",
+        "stkdir"
+      ],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "config_file",
+        "gui_automation"
+      ],
+      "verification": "config_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "gui.accessibility",
+      "display_name": "GUI Accessibility",
+      "description": "Exposure of controls via Windows UI Automation",
+      "category": "accessibility",
+      "availability": "not_available",
+      "internal_reference": "Qt 5.4.2 accessibility",
+      "gui_location": "N/A",
+      "parameters": [],
+      "read": false,
+      "write": false,
+      "control_methods": [],
+      "verification": "ui_automation_test",
+      "status": "UNSUPPORTED"
+    },
+    {
+      "id": "native.bridge",
+      "display_name": "Native Control Bridge",
+      "description": "Custom IPC/control interface inside LMMS",
+      "category": "architecture",
+      "availability": "not_available",
+      "internal_reference": "src/core/RemotePlugin.cpp (POSIX only)",
+      "gui_location": "N/A",
+      "parameters": [],
+      "read": false,
+      "write": false,
+      "control_methods": [],
+      "verification": "source_inspection",
+      "status": "BLOCKED"
+    },
+    {
+      "id": "instrument.audiofileprocessor",
+      "display_name": "AudioFileProcessor",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/AudioFileProcessor",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.bitinvader",
+      "display_name": "BitInvader",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/BitInvader",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.freeboy",
+      "display_name": "FreeBoy",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/FreeBoy",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.gigplayer",
+      "display_name": "GigPlayer",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/GigPlayer",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.kicker",
+      "display_name": "Kicker",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Kicker",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.lb302",
+      "display_name": "Lb302",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Lb302",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.monstro",
+      "display_name": "Monstro",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Monstro",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.nes",
+      "display_name": "Nes",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Nes",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.opulenz",
+      "display_name": "OpulenZ",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/OpulenZ",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.organic",
+      "display_name": "Organic",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Organic",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.patman",
+      "display_name": "Patman",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Patman",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.sf2player",
+      "display_name": "Sf2Player",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Sf2Player",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.sfxr",
+      "display_name": "Sfxr",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Sfxr",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.sid",
+      "display_name": "Sid",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Sid",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.slicert",
+      "display_name": "SlicerT",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/SlicerT",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.stk",
+      "display_name": "Stk",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Stk",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.tripleoscillator",
+      "display_name": "TripleOscillator",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/TripleOscillator",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.vibed",
+      "display_name": "Vibed",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Vibed",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.watsyn",
+      "display_name": "Watsyn",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Watsyn",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "instrument.xpressive",
+      "display_name": "Xpressive",
+      "description": "Native LMMS instrument plugin",
+      "category": "instrument",
+      "availability": "available",
+      "internal_reference": "plugins/Xpressive",
+      "gui_location": "Instrument track",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.amplifier",
+      "display_name": "Amplifier",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Amplifier",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "VERIFIED"
+    },
+    {
+      "id": "effect.bassbooster",
+      "display_name": "BassBooster",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/BassBooster",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.bitcrush",
+      "display_name": "Bitcrush",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Bitcrush",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.compressor",
+      "display_name": "Compressor",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Compressor",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.crossovereq",
+      "display_name": "CrossoverEQ",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/CrossoverEQ",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.delay",
+      "display_name": "Delay",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Delay",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.dispersion",
+      "display_name": "Dispersion",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Dispersion",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.dualfilter",
+      "display_name": "DualFilter",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/DualFilter",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.dynamicsprocessor",
+      "display_name": "DynamicsProcessor",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/DynamicsProcessor",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.eq",
+      "display_name": "Eq",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Eq",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.flanger",
+      "display_name": "Flanger",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Flanger",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.frequencyshifter",
+      "display_name": "FrequencyShifter",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/FrequencyShifter",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.granularpitchshifter",
+      "display_name": "GranularPitchShifter",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/GranularPitchShifter",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.lomm",
+      "display_name": "LOMM",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/LOMM",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.multitapecho",
+      "display_name": "MultitapEcho",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/MultitapEcho",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.oscilloscope",
+      "display_name": "Oscilloscope",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Oscilloscope",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.peakcontrollereffect",
+      "display_name": "PeakControllerEffect",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/PeakControllerEffect",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.reverbsc",
+      "display_name": "ReverbSC",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/ReverbSC",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.slewdistortion",
+      "display_name": "SlewDistortion",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/SlewDistortion",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.spectrumanalyzer",
+      "display_name": "SpectrumAnalyzer",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/SpectrumAnalyzer",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.stereoenhancer",
+      "display_name": "StereoEnhancer",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/StereoEnhancer",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.stereomatrix",
+      "display_name": "StereoMatrix",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/StereoMatrix",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.vectorscope",
+      "display_name": "Vectorscope",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Vectorscope",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.vestige",
+      "display_name": "Vestige",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/Vestige",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "effect.waveshaper",
+      "display_name": "WaveShaper",
+      "description": "Native LMMS effect plugin",
+      "category": "effect",
+      "availability": "available",
+      "internal_reference": "plugins/WaveShaper",
+      "gui_location": "FX chain",
+      "parameters": [],
+      "read": true,
+      "write": true,
+      "control_methods": [
+        "project_file"
+      ],
+      "verification": "source_inspection",
+      "status": "IMPLEMENTED"
+    },
+    {
+      "id": "tool.ladspabrowser",
+      "display_name": "LadspaBrowser",
+      "description": "Tool plugin",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "plugins/LadspaBrowser",
+      "gui_location": "Tools menu",
+      "parameters": [],
+      "read": true,
+      "write": false,
+      "control_methods": [
+        "gui_automation"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    },
+    {
+      "id": "tool.taptempo",
+      "display_name": "TapTempo",
+      "description": "Tool plugin",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "plugins/TapTempo",
+      "gui_location": "Tools menu",
+      "parameters": [],
+      "read": true,
+      "write": false,
+      "control_methods": [
+        "gui_automation"
+      ],
+      "verification": "source_inspection",
+      "status": "DISCOVERED"
+    }
+  ]
+}

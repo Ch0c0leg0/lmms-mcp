@@ -1,0 +1,26 @@
+{
+  "lmms_executable": "C:\\Users\\Ch0c0leg0\\Documents\\LMMS-Tout\\LMMSPortable\\App\\LMMS\\lmms.exe",
+  "working_directory": "C:\\Users\\Ch0c0leg0\\Documents\\LMMS-Tout\\lmms",
+  "authorized_project_directories": [
+    "C:\\Users\\Ch0c0leg0\\Documents\\LMMS-Tout\\lmms",
+    "C:\\Users\\Ch0c0leg0\\Documents\\LMMS-Tout\\lmms-mcp-test"
+  ],
+  "backup_directory": "C:\\Users\\Ch0c0leg0\\Documents\\lmms-mcp-backups",
+  "default_export_directory": "C:\\Users\\Ch0c0leg0\\Documents\\lmms-mcp-exports",
+  "logging_level": "INFO",
+  "safety": {
+    "allow_gui_automation": false,
+    "allow_project_writes": true,
+    "allow_rendering": true,
+    "require_project_backups": true
+  },
+  "gui_automation": {
+    "enabled": false,
+    "coordinate_backend": "win32",
+    "screenshot_directory": "C:\\Users\\Ch0c0leg0\\Documents\\lmms-mcp-screenshots"
+  },
+  "native_bridge": {
+    "enabled": false,
+    "endpoint": null
+  }
+}

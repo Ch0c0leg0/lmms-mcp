@@ -1,0 +1,185 @@
+"""Project-engine MCP tools."""
+
+from __future__ import annotations
+
+import json
+import shutil
+from pathlib import Path
+from typing import Any
+
+from mcp.server.mcpserver import MCPServer
+
+from ..core.context import ServerContext
+from ..core.errors import LMMSMCPPermissionError as PermissionError, ProjectError, ValidationError
+from ..project.engine import ProjectEngine
+from ..project.safety import is_file_in_use, is_lmms_running
+from ..project.transactions import ProjectTransaction
+
+
+def _authorized(settings, path: str | Path) -> bool:
+    return settings.is_path_authorized(path)
+
+
+def _ensure_authorized(settings, path: str | Path) -> None:
+    if not _authorized(settings, path):
+        raise PermissionError(f"Path is not in an authorized project directory: {path}")
+
+
+def register(mcp: MCPServer, ctx: ServerContext) -> None:
+    settings = ctx.settings
+
+    @mcp.tool(name="lmms_list_projects", description="List LMMS projects in authorized directories.")
+    def lmms_list_projects(directory: str | None = None) -> dict:
+        dirs = [directory] if directory else settings.authorized_project_directories
+        for d in dirs:
+            _ensure_authorized(settings, d)
+        projects = []
+        for d in dirs:
+            p = Path(d)
+            if not p.exists():
+                continue
+            for ext in ("*.mmp", "*.mmpz"):
+                for f in p.rglob(ext):
+                    projects.append({"path": str(f), "name": f.name, "size": f.stat().st_size})
+        return {"projects": projects, "count": len(projects)}
+
+    @mcp.tool(name="lmms_inspect_project", description="Inspect an LMMS project file.")
+    def lmms_inspect_project(project_path: str) -> dict:
+        _ensure_authorized(settings, project_path)
+        if is_file_in_use(project_path):
+            return {"warning": "Project file appears to be open in another process", "path": project_path}
+        engine = ProjectEngine.load(project_path)
+        return {
+            "metadata": engine.metadata(),
+            "master_settings": engine.master_settings(),
+            "track_count": len(engine.list_tracks(include_nested=True)),
+            "pattern_count": len(engine.list_patterns()),
+            "sample_references": engine.sample_references(),
+            "lmms_running": is_lmms_running(),
+        }
+
+    @mcp.tool(name="lmms_get_project_overview", description="Get a concise overview of an LMMS project.")
+    def lmms_get_project_overview(project_path: str) -> dict:
+        _ensure_authorized(settings, project_path)
+        engine = ProjectEngine.load(project_path)
+        return {
+            "path": str(engine.path),
+            "format": str(engine.format.value),
+            "tempo": engine.tempo(),
+            "time_signature": engine.time_signature(),
+            "master_volume": engine.master_settings().get("mastervol"),
+            "track_count": len(engine.list_tracks()),
+            "nested_track_count": len(engine.list_tracks(include_nested=True)),
+            "pattern_count": len(engine.list_patterns()),
+        }
+
+    @mcp.tool(name="lmms_list_tracks", description="List tracks in an LMMS project.")
+    def lmms_list_tracks(project_path: str, include_nested: bool = False) -> dict:
+        _ensure_authorized(settings, project_path)
+        engine = ProjectEngine.load(project_path)
+        return {"tracks": engine.list_tracks(include_nested=include_nested)}
+
+    @mcp.tool(name="lmms_get_track_details", description="Get details for a track by index or name.")
+    def lmms_get_track_details(project_path: str, track: Any) -> dict:
+        _ensure_authorized(settings, project_path)
+        engine = ProjectEngine.load(project_path)
+        details = engine.get_track_details(track)
+        if details is None:
+            raise ProjectError(f"Track not found: {track}")
+        return details
+
+    @mcp.tool(name="lmms_copy_project", description="Copy an LMMS project to a new path.")
+    def lmms_copy_project(source_path: str, destination_path: str) -> dict:
+        _ensure_authorized(settings, source_path)
+        _ensure_authorized(settings, destination_path)
+        engine = ProjectEngine.load(source_path)
+        dest = engine.copy_project(destination_path)
+        return {"source": source_path, "destination": str(dest)}
+
+    @mcp.tool(name="lmms_set_project_settings", description="Set supported project settings (tempo, time signature, master values).")
+    def lmms_set_project_settings(
+        project_path: str,
+        bpm: str | None = None,
+        timesig_numerator: str | None = None,
+        timesig_denominator: str | None = None,
+        mastervol: str | None = None,
+        masterpitch: str | None = None,
+        dry_run: bool = False,
+    ) -> dict:
+        _ensure_authorized(settings, project_path)
+        if is_file_in_use(project_path):
+            raise ProjectError("Project file is in use by another process; refusing to modify")
+        tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+
+        def change(engine: ProjectEngine) -> None:
+            engine.set_project_settings(
+                bpm=bpm,
+                timesig_numerator=timesig_numerator,
+                timesig_denominator=timesig_denominator,
+                mastervol=mastervol,
+                masterpitch=masterpitch,
+            )
+
+        tx.begin()
+        tx.add_change(change)
+        tx.commit()
+        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
+        ctx.last_project_path = project_path
+        if dry_run:
+            return {"ok": True, "dry_run": True}
+        return {"ok": True, "dry_run": False, "settings": ProjectEngine.load(project_path).master_settings()}
+
+    @mcp.tool(name="lmms_rename_track", description="Rename a track by index or name.")
+    def lmms_rename_track(project_path: str, track: Any, new_name: str, dry_run: bool = False) -> dict:
+        _ensure_authorized(settings, project_path)
+        if is_file_in_use(project_path):
+            raise ProjectError("Project file is in use by another process; refusing to modify")
+        tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+
+        def change(engine: ProjectEngine) -> None:
+            engine.rename_track(track, new_name)
+
+        tx.begin()
+        tx.add_change(change)
+        tx.commit()
+        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
+        ctx.last_project_path = project_path
+        return {"ok": True, "dry_run": dry_run, "new_name": new_name}
+
+    @mcp.tool(name="lmms_apply_project_changes", description="Apply a list of supported project changes transactionally.")
+    def lmms_apply_project_changes(project_path: str, changes: list[dict[str, Any]], dry_run: bool = False) -> dict:
+        _ensure_authorized(settings, project_path)
+        if is_file_in_use(project_path):
+            raise ProjectError("Project file is in use by another process; refusing to modify")
+        tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+
+        def change(engine: ProjectEngine) -> None:
+            for item in changes:
+                kind = item.get("type")
+                if kind == "set_project_settings":
+                    engine.set_project_settings(**{k: v for k, v in item.items() if k != "type"})
+                elif kind == "rename_track":
+                    engine.rename_track(item["track"], item["new_name"])
+                else:
+                    raise ValidationError(f"Unsupported change type: {kind}")
+
+        tx.begin()
+        tx.add_change(change)
+        tx.commit()
+        ctx.last_project_backup = str(tx._backup_path) if tx._backup_path else None
+        ctx.last_project_path = project_path
+        return {"ok": True, "dry_run": dry_run, "change_count": len(changes)}
+
+    @mcp.tool(name="lmms_undo_last_change", description="Restore the last modified project from its backup.")
+    def lmms_undo_last_change() -> dict:
+        backup = getattr(ctx, "last_project_backup", None)
+        target = getattr(ctx, "last_project_path", None)
+        if not backup or not target:
+            raise ProjectError("No recent project change to undo")
+        backup_path = Path(backup)
+        target_path = Path(target)
+        if not backup_path.exists():
+            raise ProjectError(f"Backup not found: {backup}")
+        _ensure_authorized(settings, target_path)
+        shutil.copy2(backup_path, target_path)
+        return {"ok": True, "restored": str(target_path), "from_backup": str(backup_path)}

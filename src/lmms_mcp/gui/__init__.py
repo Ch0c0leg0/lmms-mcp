@@ -1,0 +1,1 @@
+"""GUI automation helpers for LMMS."""

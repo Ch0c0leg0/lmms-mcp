@@ -1,0 +1,2 @@
+$env:PYTHONPATH = (Resolve-Path ".\src").Path
+.\.venv\Scripts\python.exe -c "from lmms_mcp.settings import load_settings; s=load_settings('.\\config\\default.json'); print(s.model_dump_json(indent=2))"

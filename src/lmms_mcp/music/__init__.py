@@ -1,0 +1,1 @@
+"""Musical abstraction layer for LMMS projects."""
