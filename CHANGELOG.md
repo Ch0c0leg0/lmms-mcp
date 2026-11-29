@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.7] - 2026-11-29
+
+### Changed
+
+- Removed 15 obsolete phase/audit reports and the stale machine-specific environment JSON from the repository. Current documentation is `README.md`, `CHANGELOG.md`, `docs/LIMITATIONS.md` and the kept design docs.
+- `lmms://environment` is now generated live from the current configuration and OS instead of reading a stale, host-specific JSON file. No session IDs or old machine paths are published.
+
 ## [1.2.6] - 2026-11-29
 
 ### Fixed
