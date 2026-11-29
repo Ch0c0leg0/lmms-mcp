@@ -135,7 +135,15 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         if audiodev is not None:
             mixer.set("audiodev", audiodev)
         _write_lmmsrc(tree)
-        return {"ok": True}
+        return {
+            "ok": True,
+            "note": (
+                "LMMS is running; it may overwrite .lmmsrc.xml on exit. "
+                "Restart LMMS for this setting to take effect reliably."
+            )
+            if is_lmms_running()
+            else None,
+        }
 
     @mcp.tool(name="lmms_list_midi_devices", description="Report configured MIDI device.")
     def lmms_list_midi_devices() -> dict:
@@ -160,7 +168,16 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
             raise LMMSRuntimeError("No mixer element")
         mixer.set("mididev", mididev)
         _write_lmmsrc(tree)
-        return {"ok": True, "mididev": mididev}
+        return {
+            "ok": True,
+            "mididev": mididev,
+            "note": (
+                "LMMS is running; it may overwrite .lmmsrc.xml on exit. "
+                "Restart LMMS for this setting to take effect reliably."
+            )
+            if is_lmms_running()
+            else None,
+        }
 
     @mcp.tool(name="lmms_import_midi", description="Import a Standard MIDI File into a new LMMS project.")
     def lmms_import_midi(input_path: str, output_path: str | None = None, exit_after: bool = True) -> dict:

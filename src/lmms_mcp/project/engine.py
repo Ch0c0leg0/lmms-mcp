@@ -344,8 +344,11 @@ class ProjectEngine:
         track = self.get_track(selector)
         if track is None:
             raise ValueError(f"Track not found: {selector}")
+        clean_name = str(new_name).strip()
+        if not clean_name:
+            raise ValueError("Track name cannot be empty")
         old = track.get("name")
-        track.set("name", new_name)
+        track.set("name", clean_name)
         return old or ""
 
     def copy_project(self, destination: str | Path) -> Path:

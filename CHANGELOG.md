@@ -4,6 +4,16 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.6] - 2026-11-29
+
+### Fixed
+
+- `set_track_settings` now writes volume/pan to `<sampletrack>` as well as `<instrumenttrack>`; sample-track level changes previously had no effect.
+- Empty/whitespace-only track names are rejected instead of producing unnamed tracks.
+- Mute/solo flags accept both booleans and string values from transactional changes.
+- Audio/MIDI settings writes now warn when LMMS is running and may overwrite `.lmmsrc.xml` on exit.
+- Added a regression test (36 tests total).
+
 ## [1.2.5] - 2026-11-29
 
 ### Added

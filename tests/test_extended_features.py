@@ -92,6 +92,25 @@ def test_note_transforms_and_validation(tmp_path):
     assert midi_to_note_name(61, prefer_sharps=False) == "Db4"
 
 
+def test_sample_track_level_settings(tmp_path):
+    from lmms_mcp.music.samples import add_sample_track
+    from lmms_mcp.music.tracks import set_track_settings
+
+    engine = _engine(tmp_path)
+    created = add_sample_track(engine, "Drums", volume=90, pan=-10)
+    set_track_settings(engine, created["index"], vol=42, pan=15, name="Kicks")
+    track = engine.get_track(created["index"])
+    sample_track = track.find("sampletrack")
+    assert track.get("name") == "Kicks"
+    assert sample_track is not None
+    assert sample_track.get("vol") == "42"
+    assert sample_track.get("pan") == "15"
+    with pytest.raises(ValueError):
+        set_track_settings(engine, created["index"], name="   ")
+    with pytest.raises(ValueError):
+        engine.rename_track(created["index"], "  ")
+
+
 def test_effects_indices_and_chain_toggles(tmp_path):
     engine = _engine(tmp_path)
     index = _instrument_track(engine)

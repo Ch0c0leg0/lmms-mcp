@@ -53,16 +53,26 @@ def set_track_settings(engine: ProjectEngine, selector, *, name=None, muted=None
     if track is None:
         raise ValueError(f"Track not found: {selector}")
     if name is not None:
-        track.set("name", str(name))
+        clean_name = str(name).strip()
+        if not clean_name:
+            raise ValueError("Track name cannot be empty")
+        track.set("name", clean_name)
     if muted is not None:
-        track.set("muted", "1" if muted else "0")
+        track.set("muted", "1" if str(muted).lower() not in {"0", "false", "none"} else "0")
     if solo is not None:
-        track.set("solo", "1" if solo else "0")
-    it = track.find("instrumenttrack")
-    if it is not None:
-        if vol is not None:
-            it.set("vol", str(vol))
-        if pan is not None:
-            it.set("pan", str(pan))
-        if pitch is not None:
-            it.set("pitch", str(pitch))
+        track.set("solo", "1" if str(solo).lower() not in {"0", "false", "none"} else "0")
+    # Instrument tracks keep level controls on <instrumenttrack>, while sample
+    # tracks use <sampletrack>. Apply to every supported track-type element so
+    # vol/pan changes work for both (and for nested tracks).
+    changed = False
+    for tag in ("instrumenttrack", "sampletrack"):
+        for it in track.findall(tag):
+            if vol is not None:
+                it.set("vol", str(vol))
+            if pan is not None:
+                it.set("pan", str(pan))
+            if pitch is not None and tag == "instrumenttrack":
+                it.set("pitch", str(pitch))
+            changed = True
+    if not changed and any(v is not None for v in (vol, pan, pitch)):
+        raise ValueError(f"Track has no supported settings element: {selector}")
