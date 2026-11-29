@@ -4,6 +4,23 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.0] - 2026-11-29
+
+### Added
+
+- Deep instrument parameters: `lmms_get_instrument_parameters` now reports nested sections (envelopes, filter data, arpeggiator, MIDI port) and `lmms_set_instrument_parameters` accepts dotted paths such as `eldata.elvol.att` and friendly aliases (`cutoff`, `resonance`, `drive`).
+- Deep effect parameters: aliases and dotted paths for `lmms_add_effect` / `lmms_set_effect_parameters`; listings now include the nested XML view.
+- Shared parameter discovery helper that reads `saveSettings()` calls (including indexed names like `"vol" + is`) from the LMMS sources. All 17 instruments and 21 effects now expose real parameter names instead of almost none.
+- Regression tests for plugin discovery, deep instrument parameters and effect aliases (28 tests total).
+
+### Fixed
+
+- `lmms_open_project` now presses Ctrl+L to focus Qt's location field, clearing stale dialogs reliably (included from the GUI fix branch).
+
+### Verified
+
+- Parameter edits on LB302 and Monstro persist in `.mmpz` files and change the rendered WAV output.
+
 ## [1.1.1] - 2026-11-28
 
 ### Fixed

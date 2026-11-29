@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
-import re
 from pathlib import Path
 from typing import Any
+
+from ..plugins.source_params import extract_save_settings
 
 KNOWN_INSTRUMENTS = {
     "audiofileprocessor", "bitinvader", "freeboy", "gigplayer", "kicker", "lb302",
@@ -34,8 +35,7 @@ def _source_params(source_root: Path | None, plugin_name: str) -> list[str]:
             text = cpp.read_text(encoding="utf-8", errors="ignore")
         except Exception:
             continue
-        for m in re.findall(r'saveSettings\([^)]*?"([^"]+)"\)', text):
-            params.add(m)
+        params.update(extract_save_settings(text))
     return sorted(params)
 
 

@@ -13,7 +13,16 @@ from typing import Any
 from lxml import etree
 
 from ..core.errors import ValidationError
+from ..core.xmlparams import apply_params, element_map
 from ..project.engine import ProjectEngine
+
+# Friendly aliases for commonly tweaked effects.
+EFFECT_ALIASES: dict[str, dict[str, str]] = {
+    "delay": {"time": "DelayTimeSamples", "feedback": "FeebackAmount", "mix": "OutGain"},
+    "flanger": {"time": "DelayTimeSamples", "feedback": "Feedback", "mix": "OutGain"},
+    "bassbooster": {"frequency": "freq", "gain": "gain", "ratio": "ratio"},
+    "reverbsc": {"size": "size", "color": "color", "gain": "output_gain"},
+}
 
 
 def _all_tracks(engine: ProjectEngine) -> list:
@@ -87,6 +96,7 @@ def _effect_entries(target: dict[str, Any], chain_index: int = 0) -> list[dict[s
             "index": index,
             "name": effect.get("name", ""),
             "params": dict(effect.attrib),
+            "xml": element_map(effect),
         }
         for index, effect in enumerate(fx.findall("effect"))
     ]
@@ -135,8 +145,7 @@ def add_effect(
     target = _resolve_target(engine, track_selector, create=True)
     fx = target["fxchain"]
     effect = etree.Element("effect", {"name": effect_name})
-    for key, value in (params or {}).items():
-        effect.set(key, str(value))
+    apply_params(effect, params or {}, EFFECT_ALIASES.get(effect_name.lower()))
     effects = fx.findall("effect")
     if position is None or position < 0 or position >= len(effects):
         fx.append(effect)
@@ -169,9 +178,8 @@ def remove_effect(engine: ProjectEngine, track_selector: Any, index: int) -> dic
 
 def set_effect_parameters(engine: ProjectEngine, track_selector: Any, index: int, params: dict[str, Any]) -> dict[str, Any]:
     _target, _fx, _effects, effect = _effect_at(engine, track_selector, index)
-    for key, value in params.items():
-        effect.set(key, str(value))
-    return {"index": index, "params": dict(params)}
+    applied = apply_params(effect, params, EFFECT_ALIASES.get(effect.get("name", "").lower()))
+    return {"index": index, "params": dict(params), "applied": applied, "name": effect.get("name", "")}
 
 
 def move_effect(engine: ProjectEngine, track_selector: Any, index: int, position: int) -> dict[str, Any]:

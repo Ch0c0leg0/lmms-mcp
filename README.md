@@ -2,7 +2,7 @@
 
 > ⚠️ **Ce projet a été entièrement généré par une IA (intelligence artificielle).** Il peut donc contenir des bugs, des comportements inattendus ou des limitations. Utilisez-le avec précaution et n'hésitez pas à signaler tout problème via les [Issues GitHub](https://github.com/Ch0c0leg0/lmms-mcp/issues). Les contributions sont bienvenues !
 
-MCP server for controlling LMMS through project files, the LMMS CLI and automation. **Version 1.1.1 exposes 128 tools** covering projects, tracks, instruments, effects, patterns, notes, arrangement, controllers, mixer, samples, automation, rendering, MIDI/Hydrogen import, MIDI export, project bundling and GUI automation.
+MCP server for controlling LMMS through project files, the LMMS CLI and automation. **Version 1.2.0 exposes 128 tools** covering projects, tracks, instruments, effects, patterns, notes, arrangement, controllers, mixer, samples, automation, rendering, MIDI/Hydrogen import, MIDI export, project bundling and GUI automation.
 
 ## Requirements
 
@@ -111,14 +111,14 @@ You should see `✓ lmms connected`.
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite contains 24 automated tests, including regression tests for MIDI, Hydrogen, samples, bundles, controllers, effects, automation and Windows GUI focus handling.
+The suite contains 28 automated tests, including regression tests for MIDI, Hydrogen, samples, bundles, controllers, effects, automation, instrument parameter discovery and Windows GUI focus handling.
 
 ## Features
 
 - **Projects**: list, inspect, validate, copy, settings (BPM, time signature, master), transactional changes, undo
 - **Tracks**: add/remove/rename, settings (mute, solo, volume, pan, pitch), track routing
-- **Instruments**: 18 discovered instruments, presets (load/save), parameters
-- **Effects**: 21 discovered effects, add/remove, parameters
+- **Instruments**: 17 discovered instruments, presets (load/save), deep parameter read/write (nested envelopes, arpeggiator, aliases such as `cutoff`/`drive`)
+- **Effects**: 21 discovered effects, add/remove, deep parameters with aliases and dotted paths
 - **Patterns & Notes**: create, duplicate, copy, add/edit/replace/remove/transpose notes, arrange in timeline
 - **Automation**: automation patterns, points and controller connections
 - **Controllers**: LFO/MIDI/Peak controllers, controllable parameter discovery, connect/disconnect
@@ -136,11 +136,12 @@ The suite contains 24 automated tests, including regression tests for MIDI, Hydr
 - LMMS CLI `--import ... -e` can hang on a modal soundfont dialog, so MIDI/Hydrogen import does not rely on that path.
 - `.mmpz` files are Qt qCompress containers (4-byte big-endian size + zlib), not ZIP archives. The server handles both `.mmp` and `.mmpz`.
 - Controller links use LMMS XML semantics: a sibling `<connection>` with a model-named child targeting a locator such as `/lmms-project/song/trackcontainer/track[1]/instrumenttrack@vol`.
+- Plugin parameter names are discovered from the LMMS C++ sources when `lmms-source/` sits next to the portable LMMS install. `lmms_set_instrument_parameters` and `lmms_set_effect_parameters` accept dotted paths (`eldata.elvol.att`) and friendly aliases (`cutoff`, `drive`, `feedback`). Parameter changes were verified to alter the rendered audio.
 - GUI controls in LMMS 1.2.2 (Qt 5.4.2) are not exposed through UI Automation. GUI window/shortcut tools are best-effort; control-level GUI tools remain stubs. The native C++/Qt control bridge is not implemented.
 
 ## Release notes
 
-See [CHANGELOG.md](CHANGELOG.md) and the [v1.1.1 release](https://github.com/Ch0c0leg0/lmms-mcp/releases/tag/v1.1.1).
+See [CHANGELOG.md](CHANGELOG.md) and the [v1.2.0 release](https://github.com/Ch0c0leg0/lmms-mcp/releases/tag/v1.2.0).
 
 ## Contributing
 

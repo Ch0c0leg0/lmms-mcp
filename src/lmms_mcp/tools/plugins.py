@@ -89,15 +89,28 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         if is_file_in_use(project_path):
             raise ProjectError("Project file in use")
         tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+        before = {}
+        after = {}
 
         def change(engine):
+            nonlocal before, after
+            before = get_instrument_parameters(engine, track)
             set_instrument_parameters(engine, track, params)
+            after = get_instrument_parameters(engine, track)
 
         tx.begin()
         tx.add_change(change)
         tx.commit()
         ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
-        return {"ok": True, "dry_run": dry_run, "params": params}
+        return {
+            "ok": True,
+            "dry_run": dry_run,
+            "params": params,
+            "instrument": after.get("name", before.get("name")),
+            "applied": sorted(params),
+            "before": before,
+            "after": after,
+        }
 
     @mcp.tool(name="lmms_get_effect_parameters", description="List effects and their parameters for a track or project.")
     def lmms_get_effect_parameters(project_path: str, track: Any | None = None) -> dict:

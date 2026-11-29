@@ -136,10 +136,15 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         if not gui.focus_window(dialog):
             raise GUIError("Could not focus the project open dialog")
 
+        # Ctrl+L focuses Qt's location/filename field even when the dialog
+        # opened with the file list selected.
+        gui.send_shortcut(["ctrl"], "l")
+        time.sleep(0.1)
         gui.send_shortcut(["ctrl"], "a")
         gui.send_keys(str(p))
         time.sleep(0.2)
         gui.send_keys("{ENTER}")
+        time.sleep(0.5)
 
         for _ in range(16):
             time.sleep(0.25)

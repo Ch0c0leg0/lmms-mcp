@@ -107,6 +107,17 @@ def test_effects_indices_and_chain_toggles(tmp_path):
     assert first["index"] == 0 and second["index"] == 1
 
 
+def test_effect_aliases_and_nested_params(tmp_path):
+    engine = _engine(tmp_path)
+    index = _instrument_track(engine)
+    effects.add_effect(engine, index, "delay")
+    result = effects.set_effect_parameters(engine, index, 0, {"time": "4400", "feedback": "0.3", "band.low": "12"})
+    assert set(result["applied"]) == {"DelayTimeSamples", "FeebackAmount", "band.low"}
+    entry = effects.list_effects(engine, index)[0]
+    assert entry["params"]["DelayTimeSamples"] == "4400"
+    assert entry["xml"]["band"]["low"] == "12"
+
+
 def test_sample_tracks_and_clips(tmp_path):
     from lmms_mcp.music import samples
 
