@@ -99,6 +99,40 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
         return {"ok": True, "dry_run": dry_run, "name": name, "instrument": instrument}
 
+    @mcp.tool(name="lmms_set_track_instrument", description="Change an existing track's instrument plugin, keeping its notes and clips.")
+    def lmms_set_track_instrument(project_path: str, track: Any, instrument: str, dry_run: bool = False) -> dict:
+        _ensure_authorized(settings, project_path)
+        settings.require_write()
+        settings.require_backup()
+        if is_file_in_use(project_path):
+            raise ProjectError("Project file in use")
+        from lxml import etree
+
+        name = instrument.lower()
+        known = {i["name"] for i in discover_instruments(_lmms_root(settings), _source_root(settings))}
+        if name not in known:
+            raise ProjectError(f"Instrument not installed: {instrument}")
+        tx = ProjectTransaction(source_path=Path(project_path), backup_dir=Path(settings.backup_directory), dry_run=dry_run)
+
+        def change(engine):
+            tr = engine.get_track(track)
+            if tr is None:
+                raise ProjectError(f"Track not found: {track}")
+            it = tr.find("instrumenttrack")
+            inst = it.find("instrument") if it is not None else None
+            if inst is None:
+                raise ProjectError("Track has no instrument")
+            for child in list(inst):
+                inst.remove(child)
+            inst.set("name", name)
+            etree.SubElement(inst, name)
+
+        tx.begin()
+        tx.add_change(change)
+        tx.commit()
+        ctx.record_change(project_path, str(tx._backup_path) if tx._backup_path else None)
+        return {"ok": True, "dry_run": dry_run, "track": track, "instrument": name}
+
     @mcp.tool(name="lmms_get_instrument_parameters", description="Read instrument parameters from a track.")
     def lmms_get_instrument_parameters(project_path: str, track: Any) -> dict:
         _ensure_authorized(settings, project_path)

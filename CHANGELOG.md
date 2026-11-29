@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.3] - 2026-11-29
+
+### Added
+
+- `lmms_set_track_instrument` swaps an existing track's instrument plugin while preserving its notes and clips; also available as a `set_track_instrument` transactional change.
+- Used to rebuild the heavy techno track with two LB302 bass/lead synths and deep cutoff/resonance/drive settings.
+
 ## [1.2.2] - 2026-11-29
 
 ### Added

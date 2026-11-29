@@ -188,6 +188,21 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
                         item["track"],
                         **{k: v for k, v in item.items() if k in allowed},
                     )
+                elif kind == "set_track_instrument":
+                    from lxml import etree
+
+                    track = engine.get_track(item["track"])
+                    if track is None:
+                        raise ValidationError(f"Track not found: {item['track']}")
+                    instrument_track = track.find("instrumenttrack")
+                    instrument = instrument_track.find("instrument") if instrument_track is not None else None
+                    if instrument is None:
+                        raise ValidationError(f"Track has no instrument: {item['track']}")
+                    new_name = str(item["instrument"]).lower()
+                    for child in list(instrument):
+                        instrument.remove(child)
+                    instrument.set("name", new_name)
+                    etree.SubElement(instrument, new_name)
                 elif kind == "set_instrument_parameters":
                     from ..instruments.parameters import set_instrument_parameters
 
