@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.4] - 2026-11-29
+
+### Fixed
+
+- `find_lmms_window` no longer selects LMMS tooltip/transient windows (generic title `lmms`) as the main window. Ctrl+O and other GUI shortcuts now target the real `Qt5QWindowIcon` LMMS window.
+- Added a regression test (32 tests total).
+
 ## [1.2.3] - 2026-11-29
 
 ### Added

@@ -125,12 +125,21 @@ def list_lmms_windows() -> list[dict[str, Any]]:
 
 def find_lmms_window(title_contains: str | None = None) -> int | None:
     wins = list_lmms_windows()
+    # LMMS exposes tooltips and transient Qt windows with the generic title
+    # "lmms".  Only a top-level Qt window whose title names LMMS is a usable
+    # main window for shortcuts such as Ctrl+O.
+    main_windows = [
+        w
+        for w in wins
+        if w.get("class") == "Qt5QWindowIcon" and "lmms" in w.get("title", "").lower()
+    ]
+    candidates = main_windows or wins
     if title_contains:
-        for w in wins:
+        for w in candidates:
             if title_contains.lower() in w["title"].lower():
                 return w["hwnd"]
-    if wins:
-        return wins[0]["hwnd"]
+    if candidates:
+        return candidates[0]["hwnd"]
     return None
 
 

@@ -372,6 +372,18 @@ def test_focus_window_attaches_to_foreground_thread(monkeypatch):
     assert (33, 11, False) in calls
 
 
+def test_find_lmms_window_ignores_tooltips(monkeypatch):
+    from lmms_mcp.gui import automation as gui
+
+    windows = [
+        {"hwnd": 1, "title": "lmms", "class": "Qt5QWindowToolTipSaveBits"},
+        {"hwnd": 2, "title": "Heavy_Techno - LMMS 1.2.2", "class": "Qt5QWindowIcon"},
+    ]
+    monkeypatch.setattr(gui, "list_lmms_windows", lambda: windows)
+    assert gui.find_lmms_window() == 2
+    assert gui.find_lmms_window("Heavy_Techno") == 2
+
+
 def test_paste_text_uses_clipboard(monkeypatch):
     import sys
     from types import ModuleType
