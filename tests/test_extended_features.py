@@ -295,6 +295,41 @@ def test_project_bundle(tmp_path):
     assert any(src.startswith("samples/") for src in srcs)
 
 
+def test_settings_accept_optional_lmms_source_root(tmp_path):
+    from lmms_mcp.settings import ServerSettings
+
+    exe = tmp_path / "lmms.exe"
+    exe.write_bytes(b"")
+    source = tmp_path / "lmms-source"
+    source.mkdir()
+    settings = ServerSettings.model_validate({
+        "lmms_executable": str(exe),
+        "lmms_source_root": str(source),
+        "working_directory": str(tmp_path),
+        "backup_directory": str(tmp_path / "backups"),
+        "default_export_directory": str(tmp_path / "exports"),
+    })
+    settings.resolve_paths()
+    assert Path(settings.lmms_source_root) == source.resolve()
+
+
+def test_source_root_discovery_without_hardcoded_paths(tmp_path, monkeypatch):
+    from types import SimpleNamespace
+
+    from lmms_mcp.tools.plugins import _source_root
+
+    monkeypatch.delenv("LMMS_SOURCE_ROOT", raising=False)
+    portable = tmp_path / "LMMS-Tout" / "LMMSPortable" / "App" / "LMMS"
+    portable.mkdir(parents=True)
+    exe = portable / "lmms.exe"
+    exe.write_bytes(b"")
+    source = tmp_path / "LMMS-Tout" / "lmms-source"
+    source.mkdir()
+    (source / "plugins").mkdir()
+    settings = SimpleNamespace(lmms_executable=str(exe), lmms_source_root=None)
+    assert _source_root(settings) == source.resolve()
+
+
 def test_focus_window_attaches_to_foreground_thread(monkeypatch):
     from types import SimpleNamespace
 

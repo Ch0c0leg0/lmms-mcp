@@ -4,6 +4,14 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.2] - 2026-11-29
+
+### Added
+
+- `lmms_apply_project_changes` now supports `set_track_settings`, `set_instrument_parameters`, `set_effect_parameters`, `set_pattern_properties` and `add_notes` in addition to project settings and track renames. Failed batches roll back atomically.
+- Portable source discovery: `lmms_source_root` config key and `LMMS_SOURCE_ROOT` environment variable, with automatic probing next to `lmms.exe`. Removed hard-coded user paths from plugin discovery.
+- Two regression tests for configuration and portable source discovery (31 tests total).
+
 ## [1.2.1] - 2026-11-29
 
 ### Fixed

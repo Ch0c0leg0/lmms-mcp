@@ -21,7 +21,7 @@ def create_server(config_path: str | None = None) -> MCPServer:
     setup_logging(settings.logging_level, "lmms_mcp")
     logger.info("Loaded configuration; LMMS executable=%s", settings.lmms_executable)
 
-    ctx = ServerContext(settings=settings, server_version="1.2.1", config_path=config_path)
+    ctx = ServerContext(settings=settings, server_version="1.2.2", config_path=config_path)
     try:
         ctx.load_feature_registry()
         logger.info("Loaded %d features", len(ctx.feature_registry.get("features", [])))

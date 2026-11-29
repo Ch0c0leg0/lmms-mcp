@@ -32,6 +32,7 @@ class BridgeSettings(BaseModel):
 
 class ServerSettings(BaseModel):
     lmms_executable: str
+    lmms_source_root: str | None = None
     working_directory: str
     authorized_project_directories: list[str] = Field(default_factory=list)
     backup_directory: str
@@ -59,6 +60,8 @@ class ServerSettings(BaseModel):
         return str(path)
 
     def resolve_paths(self) -> None:
+        if self.lmms_source_root:
+            self.lmms_source_root = str(Path(self.lmms_source_root).expanduser().resolve(strict=False))
         for field in (
             "working_directory",
             "backup_directory",
@@ -124,6 +127,7 @@ def _default_config() -> dict[str, Any]:
         working = home / "Documents" / "lmms"
     return {
         "lmms_executable": str(lmms_root),
+        "lmms_source_root": None,
         "working_directory": str(working),
         "authorized_project_directories": [str(working)],
         "backup_directory": str(home / "Documents" / "lmms-mcp-backups"),

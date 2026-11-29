@@ -176,6 +176,46 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
                     engine.set_project_settings(**{k: v for k, v in item.items() if k != "type"})
                 elif kind == "rename_track":
                     engine.rename_track(item["track"], item["new_name"])
+                elif kind == "set_track_settings":
+                    from ..music.tracks import set_track_settings
+
+                    allowed = {"name", "muted", "solo", "vol", "pan", "pitch"}
+                    unknown = set(item) - {"type", "track"} - allowed
+                    if unknown:
+                        raise ValidationError(f"Unsupported track settings: {sorted(unknown)}")
+                    set_track_settings(
+                        engine,
+                        item["track"],
+                        **{k: v for k, v in item.items() if k in allowed},
+                    )
+                elif kind == "set_instrument_parameters":
+                    from ..instruments.parameters import set_instrument_parameters
+
+                    set_instrument_parameters(engine, item["track"], item["params"])
+                elif kind == "set_effect_parameters":
+                    from ..effects.engine import set_effect_parameters
+
+                    set_effect_parameters(engine, item["track"], item["index"], item["params"])
+                elif kind == "add_notes":
+                    from ..music.notes import add_notes
+
+                    add_notes(engine, item["track"], item.get("pattern_index", 0), item["notes"])
+                elif kind == "set_pattern_properties":
+                    from ..music.notes import set_pattern_properties
+
+                    allowed = {"name", "steps", "pos", "position_ticks", "muted"}
+                    unknown = set(item) - {"type", "track", "pattern_index"} - allowed
+                    if unknown:
+                        raise ValidationError(f"Unsupported pattern properties: {sorted(unknown)}")
+                    values = {k: v for k, v in item.items() if k in allowed}
+                    if "pos" in values:
+                        values["position_ticks"] = values.pop("pos")
+                    set_pattern_properties(
+                        engine,
+                        item["track"],
+                        item.get("pattern_index", 0),
+                        **values,
+                    )
                 else:
                     raise ValidationError(f"Unsupported change type: {kind}")
 

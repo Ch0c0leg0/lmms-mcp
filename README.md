@@ -2,7 +2,7 @@
 
 > ⚠️ **Ce projet a été entièrement généré par une IA (intelligence artificielle).** Il peut donc contenir des bugs, des comportements inattendus ou des limitations. Utilisez-le avec précaution et n'hésitez pas à signaler tout problème via les [Issues GitHub](https://github.com/Ch0c0leg0/lmms-mcp/issues). Les contributions sont bienvenues !
 
-MCP server for controlling LMMS through project files, the LMMS CLI and automation. **Version 1.2.1 exposes 128 tools** covering projects, tracks, instruments, effects, patterns, notes, arrangement, controllers, mixer, samples, automation, rendering, MIDI/Hydrogen import, MIDI export, project bundling and GUI automation.
+MCP server for controlling LMMS through project files, the LMMS CLI and automation. **Version 1.2.2 exposes 128 tools** covering projects, tracks, instruments, effects, patterns, notes, arrangement, controllers, mixer, samples, automation, rendering, MIDI/Hydrogen import, MIDI export, project bundling and GUI automation.
 
 ## Requirements
 
@@ -44,6 +44,7 @@ pip install -e .
 Set at least:
 
 - `lmms_executable`: full path to `lmms.exe`
+- `lmms_source_root` (optional): path to an LMMS source checkout, used to discover plugin parameter names. Can also be set with `LMMS_SOURCE_ROOT`. Without it, portable layouts next to `lmms.exe` are probed automatically.
 - `working_directory`: your main LMMS project directory
 - `authorized_project_directories`: every directory the server may read/write
 - `default_export_directory`: where renders, MIDI exports and bundles are written
@@ -111,11 +112,11 @@ You should see `✓ lmms connected`.
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite contains 29 automated tests, including regression tests for MIDI, Hydrogen, samples, bundles, controllers, effects, automation, instrument parameter discovery and Windows GUI focus handling.
+The suite contains 31 automated tests, including regression tests for MIDI, Hydrogen, samples, bundles, controllers, effects, automation, instrument parameter discovery and Windows GUI focus handling.
 
 ## Features
 
-- **Projects**: list, inspect, validate, copy, settings (BPM, time signature, master), transactional changes, undo
+- **Projects**: list, inspect, validate, copy, settings (BPM, time signature, master), transactional changes (`set_project_settings`, `set_track_settings`, `set_instrument_parameters`, `set_effect_parameters`, `set_pattern_properties`, `add_notes`, `rename_track`), undo
 - **Tracks**: add/remove/rename, settings (mute, solo, volume, pan, pitch), track routing
 - **Instruments**: 17 discovered instruments, presets (load/save), deep parameter read/write (nested envelopes, arpeggiator, aliases such as `cutoff`/`drive`)
 - **Effects**: 21 discovered effects, add/remove, deep parameters with aliases and dotted paths
@@ -141,7 +142,7 @@ The suite contains 29 automated tests, including regression tests for MIDI, Hydr
 
 ## Release notes
 
-See [CHANGELOG.md](CHANGELOG.md) and the [v1.2.1 release](https://github.com/Ch0c0leg0/lmms-mcp/releases/tag/v1.2.1).
+See [CHANGELOG.md](CHANGELOG.md) and the [v1.2.2 release](https://github.com/Ch0c0leg0/lmms-mcp/releases/tag/v1.2.2).
 
 ## Contributing
 

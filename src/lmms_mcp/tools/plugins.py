@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import os
 import shutil
 from pathlib import Path
 from typing import Any
@@ -24,10 +25,33 @@ def _ensure_authorized(settings, path):
         raise PermissionError(f"Path not authorized: {path}")
 
 
-def _source_root() -> Path | None:
-    for cand in (Path(r"C:\Users\Ch0c0leg0\Documents\LMMS-Tout\lmms-source"), Path(r"C:\Users\Ch0c0leg0\Documents\lmms-source")):
-        if cand.exists():
-            return cand
+def _source_root(settings) -> Path | None:
+    """Locate an LMMS source checkout for parameter-name discovery.
+
+    Users can point at one with ``lmms_source_root`` in the config or the
+    ``LMMS_SOURCE_ROOT`` environment variable.  Portable installs are also
+    probed next to the executable.  No user-specific hard-coded paths.
+    """
+    candidates: list[Path] = []
+    env = os.environ.get("LMMS_SOURCE_ROOT")
+    if env:
+        candidates.append(Path(env))
+    configured = getattr(settings, "lmms_source_root", None)
+    if configured:
+        candidates.append(Path(configured))
+    root = _lmms_root(settings)
+    candidates.extend(
+        [
+            root / "lmms-source",
+            root.parent / "lmms-source",
+            root.parent.parent / "lmms-source",
+            root.parent.parent.parent / "lmms-source",
+            Path.cwd() / "lmms-source",
+        ]
+    )
+    for cand in candidates:
+        if cand.exists() and (cand / "plugins").exists():
+            return cand.resolve()
     return None
 
 
@@ -41,17 +65,17 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
     @mcp.tool(name="lmms_list_instruments", description="Discover installed LMMS instruments.")
     def lmms_list_instruments() -> dict:
         root = _lmms_root(settings)
-        return {"instruments": discover_instruments(root, _source_root())}
+        return {"instruments": discover_instruments(root, _source_root(settings))}
 
     @mcp.tool(name="lmms_list_effects", description="Discover installed LMMS effects.")
     def lmms_list_effects() -> dict:
         root = _lmms_root(settings)
-        return {"effects": discover_effects(root, _source_root())}
+        return {"effects": discover_effects(root, _source_root(settings))}
 
     @mcp.tool(name="lmms_get_instrument_info", description="Get instrument info and discovered parameters.")
     def lmms_get_instrument_info(name: str) -> dict:
         root = _lmms_root(settings)
-        for inst in discover_instruments(root, _source_root()):
+        for inst in discover_instruments(root, _source_root(settings)):
             if inst["name"] == name.lower():
                 return inst
         raise ProjectError(f"Instrument not found: {name}")
