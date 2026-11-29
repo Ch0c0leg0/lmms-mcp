@@ -1,6 +1,6 @@
 # Phase 11 — MCP Tool Inventory
 
-Total registered tools: 79.
+Total registered tools: 130 (see `lmms_get_server_info` for the live count).
 
 ## Status legend
 

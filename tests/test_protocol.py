@@ -38,6 +38,7 @@ async def test_protocol_level():
             assert "lmms_list_instruments" in tool_names
             assert "lmms_list_effects" in tool_names
             assert "lmms_get_presets" in tool_names
+            assert "lmms_analyze_audio" in tool_names
 
             resources = await session.list_resources()
             uris = {str(r.uri) for r in resources.resources}

@@ -211,6 +211,47 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
                     from ..effects.engine import set_effect_parameters
 
                     set_effect_parameters(engine, item["track"], item["index"], item["params"])
+                elif kind == "set_plugin_raw_xml":
+                    # Escape hatch for plugins whose internal structure is opaque
+                    # (VST/LV2 blobs, ZynAddSubFX, SF2, ...). The XML is written
+                    # verbatim inside the instrument or effect element.
+                    from lxml import etree
+
+                    from ..effects.engine import _resolve_target
+
+                    plugin = str(item.get("plugin", "instrument")).lower()
+                    payload = str(item["xml"])
+                    try:
+                        wrapper = etree.fromstring(f"<_root>{payload}</_root>")
+                    except etree.XMLSyntaxError as exc:
+                        raise ValidationError(f"Invalid plugin XML: {exc}") from exc
+                    children = list(wrapper)
+                    attrs = dict(wrapper.attrib)
+                    if plugin == "instrument":
+                        track = engine.get_track(item["track"])
+                        if track is None:
+                            raise ValidationError(f"Track not found: {item['track']}")
+                        instrument_track = track.find("instrumenttrack")
+                        container = instrument_track.find("instrument") if instrument_track is not None else None
+                        if container is None:
+                            raise ValidationError(f"Track has no instrument: {item['track']}")
+                    elif plugin == "effect":
+                        target = _resolve_target(engine, item["track"])
+                        fx = target["fxchain"]
+                        effects = fx.findall("effect") if fx is not None else []
+                        index = int(item.get("index", 0))
+                        if index < 0 or index >= len(effects):
+                            raise ValidationError(f"Effect index out of range: {index}")
+                        container = effects[index]
+                    else:
+                        raise ValidationError("plugin must be 'instrument' or 'effect'")
+                    for child in list(container):
+                        container.remove(child)
+                    for key in list(container.attrib):
+                        del container.attrib[key]
+                    container.attrib.update(attrs)
+                    for child in children:
+                        container.append(child)
                 elif kind == "add_notes":
                     from ..music.notes import add_notes
 

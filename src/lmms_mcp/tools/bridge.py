@@ -16,12 +16,15 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
 
     @mcp.tool(name="lmms_bridge_status", description="Report native bridge availability.")
     def lmms_bridge_status() -> dict:
+        connected = _client is not None and _client.handle is not None
+        endpoint = settings.native_bridge.endpoint or bridge_client.PIPE_NAME
+        available = connected or bridge_client.pipe_exists(endpoint)
         return {
             "enabled_in_config": settings.native_bridge.enabled,
-            "endpoint": settings.native_bridge.endpoint,
-            "client_connected": _client is not None and _client.handle is not None,
-            "available": False,
-            "reason": "Native bridge component is not built/installed in this environment.",
+            "endpoint": endpoint,
+            "client_connected": connected,
+            "available": available,
+            "reason": None if available else "Native bridge component is not built/installed in this environment.",
         }
 
     @mcp.tool(name="lmms_bridge_connect", description="Attempt to connect to the native bridge.")

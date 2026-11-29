@@ -21,7 +21,7 @@ def create_server(config_path: str | None = None) -> MCPServer:
     setup_logging(settings.logging_level, "lmms_mcp")
     logger.info("Loaded configuration; LMMS executable=%s", settings.lmms_executable)
 
-    ctx = ServerContext(settings=settings, server_version="1.2.4", config_path=config_path)
+    ctx = ServerContext(settings=settings, server_version="1.2.5", config_path=config_path)
     try:
         ctx.load_feature_registry()
         logger.info("Loaded %d features", len(ctx.feature_registry.get("features", [])))
@@ -30,7 +30,11 @@ def create_server(config_path: str | None = None) -> MCPServer:
 
     mcp = MCPServer(
         name="lmms-opencode-mcp",
-        instructions="MCP server for LMMS environment status, capabilities, diagnostics, and future LMMS control.",
+        instructions=(
+            "MCP server for LMMS project composition, instruments, effects, automation, rendering, "
+            "audio analysis, GUI automation and diagnostics. Prefer project-file tools; GUI control "
+            "is best-effort because LMMS 1.2.2 widgets are not exposed via UI Automation."
+        ),
     )
 
     register_tools(mcp, ctx)

@@ -218,7 +218,11 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         if profile_path:
             args += ["-p", str(_render_output(profile_path))]
         res = _run(settings, args, timeout=600)
+        if res["returncode"] != 0:
+            raise LMMSRuntimeError(f"LMMS render failed (exit code {res['returncode']}): {res['stderr'].strip()}")
         validation = _validate_audio(str(target), format)
+        if not validation.get("valid"):
+            raise LMMSRuntimeError(f"Rendered output failed validation: {validation}")
         return {"render": res, "validation": validation, "options": {"format": format, "samplerate": samplerate, "interpolation": interpolation, "mode": mode, "oversampling": oversampling, "float_depth": float_depth, "loop": loop}}
 
     @mcp.tool(name="lmms_render_tracks", description="Render each track to a separate audio file.")
@@ -278,7 +282,19 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
 
     @mcp.tool(name="lmms_validate_audio", description="Validate an audio output file.")
     def lmms_validate_audio(path: str) -> dict:
-        return _validate_audio(path, Path(path).suffix.lstrip("."))
+        target = _render_output(path)
+        return _validate_audio(str(target), target.suffix.lstrip("."))
+
+    @mcp.tool(
+        name="lmms_analyze_audio",
+        description="Analyze a rendered WAV objectively: levels, dynamic range, silence, clipping and rough BPM.",
+    )
+    def lmms_analyze_audio(path: str, max_seconds: float = 60.0) -> dict:
+        """Analyze PCM or IEEE-float WAV without third-party audio libraries."""
+        from ..audio.analysis import analyze_wav
+
+        target = _render_output(path)
+        return analyze_wav(str(target), max_seconds=max_seconds)
 
 
 def _validate_audio(path: str, fmt: str) -> dict:
@@ -306,7 +322,8 @@ def _validate_audio(path: str, fmt: str) -> dict:
             # Fall back to a lightweight RIFF header check for formats wave.open
             # does not support (e.g. IEEE float, format tag 3).
             try:
-                header = p.read_bytes()[:12]
+                with p.open("rb") as fh:
+                    header = fh.read(12)
                 if header[:4] == b"RIFF" and header[8:12] == b"WAVE":
                     result.update({"valid": True, "note": f"RIFF/WAVE header OK; wave.open could not parse: {exc}"})
                 else:

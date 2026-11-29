@@ -4,6 +4,22 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.5] - 2026-11-29
+
+### Added
+
+- `lmms_analyze_audio`: objective analysis of PCM and IEEE-float WAV files (peak/RMS, dBFS, DC offset, silence and clipping ratios, rough BPM estimate) using only the standard library. Works with float renders produced by `lmms_render_audio(float_depth=true)`.
+- `set_plugin_raw_xml` transactional change: writes verbatim XML into an instrument or effect, providing an escape hatch for opaque plugins (VST/LV2 blobs, ZynAddSubFX, SF2, etc.).
+- Three new regression tests (35 total).
+
+### Fixed
+
+- `lmms_render_audio` now fails when the LMMS CLI exits non-zero or the output does not validate, instead of returning a stale file as a successful render.
+- `lmms_validate_audio` now enforces the same authorized-directory policy as rendering and analysis.
+- The RIFF fallback only reads the 12-byte header rather than the whole rendered file.
+- `lmms_bridge_status` now probes the named pipe and reports a real connection instead of always claiming the bridge is unavailable.
+- Refreshed stale tool-count documentation and server instructions.
+
 ## [1.2.4] - 2026-11-29
 
 ### Fixed

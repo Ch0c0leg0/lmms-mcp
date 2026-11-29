@@ -18,6 +18,29 @@ except Exception:  # pragma: no cover
     pywintypes = None
 
 
+def pipe_exists(pipe_name: str = PIPE_NAME) -> bool:
+    """Return True when a native bridge pipe can be opened (no persistent client)."""
+    if win32file is None:
+        return False
+    try:
+        handle = win32file.CreateFile(
+            pipe_name,
+            win32file.GENERIC_READ | win32file.GENERIC_WRITE,
+            0,
+            None,
+            win32file.OPEN_EXISTING,
+            0,
+            None,
+        )
+    except Exception:
+        return False
+    try:
+        win32file.CloseHandle(handle)
+    except Exception:
+        pass
+    return True
+
+
 class BridgeClient:
     def __init__(self, pipe_name: str = PIPE_NAME):
         self.pipe_name = pipe_name

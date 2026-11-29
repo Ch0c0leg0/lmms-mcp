@@ -1,5 +1,5 @@
 {
-  "version": "1.2.4",
+  "version": "1.2.5",
   "phase": "implementation",
   "lmms_version": "1.2.2",
   "features": [
@@ -1700,6 +1700,23 @@
       ],
       "verification": "source_inspection",
       "status": "DISCOVERED"
+    },
+    {
+      "id": "tool.audio_analysis",
+      "display_name": "Audio analysis",
+      "description": "Objective PCM/IEEE-float WAV analysis (levels, silence, clipping, rough BPM)",
+      "category": "application",
+      "availability": "available",
+      "internal_reference": "src/lmms_mcp/audio/analysis.py",
+      "gui_location": "N/A (rendered file analysis)",
+      "parameters": [],
+      "read": true,
+      "write": false,
+      "control_methods": [
+        "rendered_file"
+      ],
+      "verification": "unit_test",
+      "status": "IMPLEMENTED"
     }
   ]
 }
