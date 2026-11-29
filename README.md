@@ -141,6 +141,18 @@ The suite contains 36 automated tests, including regression tests for MIDI, Hydr
 - Plugin parameter names are discovered from the LMMS C++ sources when `lmms-source/` sits next to the portable LMMS install. `lmms_set_instrument_parameters` and `lmms_set_effect_parameters` accept dotted paths (`eldata.elvol.att`) and friendly aliases (`cutoff`, `drive`, `feedback`). Parameter changes were verified to alter the rendered audio.
 - GUI controls in LMMS 1.2.2 (Qt 5.4.2) are not exposed through UI Automation. GUI window/shortcut tools are best-effort; control-level GUI tools remain stubs. The native C++/Qt control bridge is not implemented.
 
+## What this MCP cannot do
+
+See [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for the full list, reasons and workarounds. Short version:
+
+- No reliable transport readback (`lmms_get_transport_state` returns `unknown`); playback is a best-effort Space toggle.
+- No real-time parameter turning, live automation recording or editing of a project already open in LMMS.
+- No widget-level GUI control (Qt 5.4.2 exposes no UI Automation tree); window/shortcut tools only.
+- No internal parameter access for opaque VST/LV2/Carla/SF2 plugins; presets and raw XML are the escape hatches.
+- No listening or live audio capture; `lmms_analyze_audio` provides objective metrics only.
+- Device tools read `.lmmsrc.xml` values, they do not enumerate hardware.
+- The native C++/Qt bridge cannot be built here (no compiler/Qt SDK).
+
 ## Release notes
 
 See [CHANGELOG.md](CHANGELOG.md) and the [v1.2.6 release](https://github.com/Ch0c0leg0/lmms-mcp/releases/tag/v1.2.6).
