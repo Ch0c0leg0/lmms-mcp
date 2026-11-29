@@ -2,7 +2,7 @@
 
 > ⚠️ **Ce projet a été entièrement généré par une IA (intelligence artificielle).** Il peut donc contenir des bugs, des comportements inattendus ou des limitations. Utilisez-le avec précaution et n'hésitez pas à signaler tout problème via les [Issues GitHub](https://github.com/Ch0c0leg0/lmms-mcp/issues). Les contributions sont bienvenues !
 
-MCP server for controlling LMMS through project files, the LMMS CLI and automation. **Version 1.2.0 exposes 128 tools** covering projects, tracks, instruments, effects, patterns, notes, arrangement, controllers, mixer, samples, automation, rendering, MIDI/Hydrogen import, MIDI export, project bundling and GUI automation.
+MCP server for controlling LMMS through project files, the LMMS CLI and automation. **Version 1.2.1 exposes 128 tools** covering projects, tracks, instruments, effects, patterns, notes, arrangement, controllers, mixer, samples, automation, rendering, MIDI/Hydrogen import, MIDI export, project bundling and GUI automation.
 
 ## Requirements
 
@@ -111,7 +111,7 @@ You should see `✓ lmms connected`.
 .\.venv\Scripts\python.exe -m pytest -q
 ```
 
-The suite contains 28 automated tests, including regression tests for MIDI, Hydrogen, samples, bundles, controllers, effects, automation, instrument parameter discovery and Windows GUI focus handling.
+The suite contains 29 automated tests, including regression tests for MIDI, Hydrogen, samples, bundles, controllers, effects, automation, instrument parameter discovery and Windows GUI focus handling.
 
 ## Features
 
@@ -141,7 +141,7 @@ The suite contains 28 automated tests, including regression tests for MIDI, Hydr
 
 ## Release notes
 
-See [CHANGELOG.md](CHANGELOG.md) and the [v1.2.0 release](https://github.com/Ch0c0leg0/lmms-mcp/releases/tag/v1.2.0).
+See [CHANGELOG.md](CHANGELOG.md) and the [v1.2.1 release](https://github.com/Ch0c0leg0/lmms-mcp/releases/tag/v1.2.1).
 
 ## Contributing
 

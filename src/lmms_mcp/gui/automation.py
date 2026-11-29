@@ -213,6 +213,28 @@ def focus_window(hwnd: int) -> bool:
         return False
 
 
+def paste_text(text: str) -> bool:
+    """Put ``text`` in the clipboard and press Ctrl+V.
+
+    Typing a Windows path character by character is unreliable in Qt file
+    dialogs (accents, backslashes and keyboard layout can change the result).
+    Pasting the path avoids those issues entirely.  Returns ``False`` when no
+    clipboard implementation is available so callers can fall back to typing.
+    """
+    try:
+        import win32clipboard  # type: ignore[import-not-found]
+
+        win32clipboard.OpenClipboard()
+        try:
+            win32clipboard.EmptyClipboard()
+            win32clipboard.SetClipboardText(str(text))
+        finally:
+            win32clipboard.CloseClipboard()
+        return True
+    except Exception:
+        return False
+
+
 def send_keys(keys: str) -> bool:
     """Type characters using VkKeyScan, with support for a few {SPECIAL} keys."""
     user32 = _user32()

@@ -4,6 +4,13 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [1.2.1] - 2026-11-29
+
+### Fixed
+
+- `lmms_open_project` now pastes the path with Ctrl+V instead of typing it (and sends Ctrl+V after filling the clipboard). Verified: the LMMS title changes to the requested project and no dialog remains open.
+- Added regression coverage for clipboard-based path entry (29 tests total).
+
 ## [1.2.0] - 2026-11-29
 
 ### Added

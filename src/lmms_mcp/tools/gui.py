@@ -139,12 +139,15 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
         # Ctrl+L focuses Qt's location/filename field even when the dialog
         # opened with the file list selected.
         gui.send_shortcut(["ctrl"], "l")
-        time.sleep(0.1)
+        time.sleep(0.3)
         gui.send_shortcut(["ctrl"], "a")
-        gui.send_keys(str(p))
-        time.sleep(0.2)
-        gui.send_keys("{ENTER}")
+        if gui.paste_text(str(p)):
+            gui.send_shortcut(["ctrl"], "v")
+        else:
+            gui.send_keys(str(p))
         time.sleep(0.5)
+        gui.send_keys("{ENTER}")
+        time.sleep(1.0)
 
         for _ in range(16):
             time.sleep(0.25)
@@ -165,7 +168,7 @@ def register(mcp: MCPServer, ctx: ServerContext) -> None:
             "attempted": True,
             "path": str(p),
             "window_title": title,
-            "note": "Ctrl+O sent, path typed into the dialog, Enter pressed.",
+            "note": "Ctrl+O sent, path pasted into the dialog, Enter pressed.",
         }
 
     @mcp.tool(name="lmms_save_current_project", description="Save current project via Ctrl+S (best-effort).")

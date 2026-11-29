@@ -337,6 +337,29 @@ def test_focus_window_attaches_to_foreground_thread(monkeypatch):
     assert (33, 11, False) in calls
 
 
+def test_paste_text_uses_clipboard(monkeypatch):
+    import sys
+    from types import ModuleType
+
+    from lmms_mcp.gui import automation as gui
+
+    calls = []
+    clipboard = ModuleType("win32clipboard")
+    clipboard.OpenClipboard = lambda: calls.append("open")
+    clipboard.EmptyClipboard = lambda: calls.append("empty")
+    clipboard.SetClipboardText = lambda text: calls.append(("text", text))
+    clipboard.CloseClipboard = lambda: calls.append("close")
+    monkeypatch.setitem(sys.modules, "win32clipboard", clipboard)
+
+    assert gui.paste_text(r"C:\proj\test.mmpz") is True
+    assert calls == [
+        "open",
+        "empty",
+        ("text", r"C:\proj\test.mmpz"),
+        "close",
+    ]
+
+
 def test_send_shortcut_releases_modifier_with_special_key(monkeypatch):
     from types import SimpleNamespace
 
