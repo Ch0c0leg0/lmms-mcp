@@ -151,7 +151,7 @@ See [docs/LIMITATIONS.md](docs/LIMITATIONS.md) for the full list, reasons and wo
 - No internal parameter access for opaque VST/LV2/Carla/SF2 plugins; presets and raw XML are the escape hatches.
 - No listening or live audio capture; `lmms_analyze_audio` provides objective metrics only.
 - Device tools read `.lmmsrc.xml` values, they do not enumerate hardware.
-- The native C++/Qt bridge cannot be built here (no compiler/Qt SDK).
+- The native C++/Qt bridge cannot be built here: the session is not administrator, so no compiler/Qt SDK can be installed system-wide. The same restriction blocks virtual MIDI/audio drivers and live capture.
 
 ## Release notes
 

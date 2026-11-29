@@ -24,16 +24,25 @@ Consequences:
 - A project already open in LMMS cannot be edited in place; write tools refuse
   files locked by another process.
 
-Why: there is no C++/Qt toolchain in this environment (no `cl`, `g++`, `qmake`,
-`cmake`, Qt development headers). LMMS 1.2.2 is a Qt 5.4.2 application; a
-native companion (plugin or patched build) plus a Windows named pipe is needed.
+Why: the current Windows session runs **without administrator privileges**
+(`IsInRole(Administrator) = False`). That prevents installing a system-wide
+C++/Qt toolchain (Visual Studio Build Tools, Qt SDK, CMake into `Program Files`),
+registering build tools in `PATH`, and installing drivers or system services.
+Consequently there is no `cl`, `g++`, `qmake`, `cmake` or Qt development headers
+available here. LMMS 1.2.2 is a Qt 5.4.2 application; a native companion
+(plugin or patched build) plus a Windows named pipe would be needed.
 
 How to lift this limitation:
 
-1. Install a C++17 compiler, CMake and Qt 5.4+ development files.
+1. From an **administrator** session (or with an admin-approved per-user
+   installer), install a C++17 compiler, CMake and Qt 5.4+ development files.
 2. Build the native bridge against LMMS 1.2.2 sources from `native/`.
 3. Enable it in `config/default.json` (`native_bridge.enabled = true`) and verify
    with `lmms_bridge_connect` / `lmms_bridge_status`.
+
+A portable, per-user compiler could theoretically be unpacked into the user
+profile, but Qt 5.4 development files matching LMMS 1.2.2 are not present and
+cannot be installed system-wide without elevation.
 
 Workaround today: edit project files offline with the project tools, then open
 or re-open the project in LMMS. Use `lmms_transport` only as a best-effort
@@ -138,10 +147,32 @@ cannot be attached by clicking a control.
 - GUI automation and rendering are gated by explicit config flags.
 - No compiler/Qt SDK is available here, so the native bridge cannot be built.
 
+## 10. Non-administrator session
+
+The Windows account used for this MCP session is **not an administrator**.
+This is the root cause of several restrictions above:
+
+- **No toolchain installation:** MSVC Build Tools, Qt SDK and CMake cannot be
+  installed into protected locations such as `C:\Program Files`, nor registered
+  machine-wide. That blocks the native bridge and any compiled helper.
+- **No system drivers or services:** virtual MIDI cables (loopMIDI), virtual
+  audio capture devices (VB-CABLE) and low-level WASAPI loopback tools usually
+  require elevation. Without them the MCP cannot capture LMMS's live output or
+  inject MIDI into LMMS.
+- **System-wide audio/MIDI device changes** may be refused or overwritten;
+  this is why device tools only read `.lmmsrc.xml` and warn when LMMS is running.
+- **Focus/foreground automation is constrained** by Windows foreground-lock
+  rules between unelevated processes; it works here but remains best-effort.
+
+This does **not** explain everything: the empty UI Automation tree is a property
+of LMMS 1.2.2 / Qt 5.4.2 itself, and opaque VST internals are a format issue.
+Elevation alone would not fix those two points.
+
 ## How to help remove these limitations
 
-1. Provide a Windows C++17 + Qt 5.4 toolchain and help implement the native
-   bridge described in `native/README.md`.
+1. Run an elevated (administrator) session and provide a Windows C++17 + Qt 5.4
+   toolchain, then help implement the native bridge described in
+   `native/README.md`.
 2. Contribute a Qt accessibility adapter or widget-locator database.
 3. Add source-derived parameter metadata for VST/LV2/Carla plugins.
 4. Improve header-only validation for FLAC/OGG/MP3 renders.
